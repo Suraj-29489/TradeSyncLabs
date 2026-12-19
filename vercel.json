@@ -1,28 +1,3 @@
 {
-  "cleanUrls": true,
-  "framework": null,
-  "functions": {
-    "api/auth.js": {
-      "maxDuration": 30
-    },
-    "api/drive.js": {
-      "maxDuration": 30
-    }
-  },
-  "redirects": [
-    { "source": "/privacy", "destination": "https://tradesynclabs.vercel.app/privacy-policy", "permanent": true },
-    { "source": "/pp", "destination": "https://tradesynclabs.vercel.app/privacy-policy", "permanent": true },
-    { "source": "/terms", "destination": "https://tradesynclabs.vercel.app/terms-of-service", "permanent": true },
-    { "source": "/tos", "destination": "https://tradesynclabs.vercel.app/terms-of-service", "permanent": true }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/auth/:route",
-      "destination": "/api/auth?__route=:route"
-    },
-    {
-      "source": "/api/drive/:route",
-      "destination": "/api/drive?__route=:route"
-    }
-  ]
+  "framework": "nextjs"
 }

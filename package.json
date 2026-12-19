@@ -4,7 +4,7 @@
   "private": true,
   "description": "TradeSync Trading Journal & Performance Analytics Platform by TradeSync Labs",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "next dev -p 3000",
