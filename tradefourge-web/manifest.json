@@ -1,12 +1,12 @@
 {
-  "name": "TradeFourge - Trading Journal & Analytics",
-  "short_name": "TradeFourge",
+  "name": "TradeSync - Trading Journal & Analytics",
+  "short_name": "TradeSync",
   "description": "Professional trading journal, performance analytics, MT5 sync, and AI strategy bot.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#141D21",
-  "theme_color": "#141D21",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
   "orientation": "any",
   "categories": [
     "finance",
@@ -37,12 +37,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "assets/icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

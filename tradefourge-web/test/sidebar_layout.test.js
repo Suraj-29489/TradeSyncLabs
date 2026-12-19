@@ -194,12 +194,12 @@ function runAll() {
 
   const sidebarHtml = html.slice(asideStart, asideEnd);
   assert.ok(!sidebarHtml.includes('brand-logo'), 'Brand logo must NEVER live inside width-changing sidebar container');
-  assert.ok(!sidebarHtml.includes('TRADE<span class="brand-name-accent">FOURGE</span>'), 'Wordmark must NEVER live inside width-changing sidebar container');
+  assert.ok(!sidebarHtml.includes('TRADE<span class="brand-name-accent">SYNC LABS</span>'), 'Wordmark must NEVER live inside width-changing sidebar container');
 
   const headerHtml = html.slice(headerStart, appBodyStart);
   assert.ok(headerHtml.includes('id="sidebarToggleBtn"'), 'Hamburger toggle button #sidebarToggleBtn must be in fixed top header');
   assert.ok(headerHtml.includes('id="headerBrandLogo"'), 'Stationary #headerBrandLogo must be in fixed top header');
-  assert.ok(headerHtml.includes('TRADE<span class="brand-name-accent">FOURGE</span>'), 'TRADEFOURGE wordmark must be in fixed top header');
+  assert.ok(headerHtml.includes('TRADE<span class="brand-name-accent">SYNC LABS</span>'), 'TRADESYNC LABS wordmark must be in fixed top header');
   assert.ok(html.includes("localStorage.getItem('tradefourge_sidebar_collapsed')"), 'Pre-paint sidebar state loader must exist in HTML');
 
   // Exact 6 collapsed icons vs 3 expanded-only nav items

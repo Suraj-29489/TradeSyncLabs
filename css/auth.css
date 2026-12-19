@@ -8,10 +8,26 @@ body.auth-locked {
 }
 
 body.auth-locked .app-layout,
+body.auth-locked .gateway-hub-view,
 body.auth-locked .sidebar-backdrop,
 body.auth-locked #windowDragOverlay,
 body.auth-locked .mobile-bottom-nav,
 body.auth-locked .modal-overlay {
+  display: none !important;
+}
+
+body.gateway-open {
+  overflow: hidden;
+}
+
+body.gateway-open .app-layout,
+body.gateway-open .sidebar-backdrop,
+body.gateway-open .mobile-bottom-nav {
+  display: none !important;
+}
+
+body:not(.gateway-open) #gatewayHubView,
+body.auth-locked #gatewayHubView {
   display: none !important;
 }
 
@@ -28,22 +44,22 @@ body:not(.auth-locked) #authGateView {
 #authGateView,
 .auth-gate-view {
   color-scheme: dark;
-  --bg-app: #141D21;
-  --bg-card: #141D21;
-  --bg-lowest: #141D21;
-  --bg-elevated: #222D35;
-  --border-color: #283034;
-  --border-strong: #38464F;
-  --text-main: #E6ECEF;
-  --text-muted: #9BA6AD;
-  --text-dim: #6E7B82;
+  --bg-app: #0B0E14;
+  --bg-card: #12161F;
+  --bg-lowest: #0B0E14;
+  --bg-elevated: #1A2230;
+  --border-color: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --text-main: #F3F4F6;
+  --text-muted: #9CA3AF;
+  --text-dim: #6B7280;
   --accent-primary: #3B82F6;
   --logo-blue-light: #60A5FA;
-  --profit: #4CAF78;
-  --profit-border: #24563D;
-  --loss: #E4777F;
-  --loss-border: #63313A;
-  color: #E6ECEF;
+  --profit: #10B981;
+  --profit-border: rgba(16, 185, 129, 0.32);
+  --loss: #EF4444;
+  --loss-border: rgba(239, 68, 68, 0.32);
+  color: #F3F4F6;
 
   position: fixed;
   inset: 0;
@@ -987,5 +1003,408 @@ body:not(.auth-locked) #authGateView {
   .auth-returning-btn {
     width: 100%;
     height: 36px;
+  }
+}
+
+/* ==================== GATEWAY HUB (POST-LOGIN 2-CARD LAUNCHER) ==================== */
+.gateway-hub-view {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  background-color: #0B0E14;
+  color: #F8FAFC;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+.gateway-bg-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 50% 0%, rgba(59, 130, 246, 0.10) 0%, transparent 70%),
+    radial-gradient(45% 40% at 85% 85%, rgba(16, 185, 129, 0.06) 0%, transparent 70%);
+}
+
+.gateway-topbar {
+  position: relative;
+  z-index: 2;
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gateway-studio-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: #F8FAFC;
+}
+
+.gateway-studio-brand img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: contain;
+}
+
+.gateway-studio-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  background: #131922;
+  border: 1px solid #1F2937;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.gateway-user-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gateway-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  background: #131922;
+  border: 1px solid #1F2937;
+  border-radius: 999px;
+}
+
+.gateway-user-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+.gateway-user-initials {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.18);
+  color: #60A5FA;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.gateway-user-email {
+  font-size: 0.78rem;
+  color: #CBD5E1;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gateway-signout-btn {
+  background: transparent;
+  border: 1px solid #1F2937;
+  color: #94A3B8;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.gateway-signout-btn:hover {
+  color: #F8FAFC;
+  border-color: #334155;
+  background: #131922;
+}
+
+.gateway-center {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.gateway-hero {
+  text-align: center;
+  margin-bottom: 34px;
+}
+
+.gateway-hero-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #F8FAFC;
+  margin-bottom: 8px;
+}
+
+.gateway-hero-sub {
+  font-size: 0.92rem;
+  color: #94A3B8;
+}
+
+.gateway-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.gateway-app-card {
+  background: #131922;
+  border: 1px solid #1F2937;
+  border-radius: 14px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+.gateway-app-card:hover {
+  transform: translateY(-2px);
+  background: #171F2B;
+  border-color: #334155;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.gateway-app-card.tradesync:hover {
+  border-color: rgba(59, 130, 246, 0.55);
+}
+
+.gateway-app-card.candlebook:hover {
+  border-color: rgba(16, 185, 129, 0.5);
+}
+
+.gateway-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gateway-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gateway-card-icon.tradesync {
+  background: #0B0E14;
+  border: 1px solid #1F2937;
+}
+
+.gateway-card-icon.tradesync img {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.gateway-card-icon.candlebook {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #10B981;
+}
+
+.gateway-card-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
+.gateway-card-badge.tradesync {
+  color: #60A5FA;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+}
+
+.gateway-card-badge.candlebook {
+  color: #34D399;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.gateway-card-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  margin-bottom: 6px;
+}
+
+.gateway-card-desc {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #94A3B8;
+}
+
+.gateway-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #1F2937;
+}
+
+.gateway-card-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: #10B981;
+}
+
+.gateway-card-cta {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gateway-footer {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 16px 24px 24px;
+  font-size: 0.76rem;
+  color: #64748B;
+}
+
+.gateway-footer a {
+  color: #94A3B8;
+  text-decoration: none;
+}
+
+.gateway-footer a:hover {
+  color: #F8FAFC;
+  text-decoration: underline;
+}
+
+/* ==================== TOP HEADER APP SWITCHER ==================== */
+.app-switcher-wrap {
+  position: relative;
+  margin-left: 6px;
+}
+
+.app-switcher-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--btn-subtle-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-switcher-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
+}
+
+.app-switcher-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 224px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: var(--shadow-lg);
+  z-index: 1200;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-switcher-menu.open {
+  display: flex;
+}
+
+.app-switcher-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.app-switcher-item:hover {
+  background: var(--bg-card-hover);
+}
+
+.app-switcher-item-sub {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .gateway-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .gateway-user-email {
+    display: none;
+  }
+  .gateway-hero-title {
+    font-size: 1.5rem;
+  }
+  .app-switcher-label {
+    display: none;
   }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>TradeFourge</title>
+  <title>TradeSync</title>
   <!-- Google Fonts: Space Grotesk (Display), Manrope (UI), JetBrains Mono (Financial Metrics) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,15 +11,16 @@
   
   <!-- PWA & App Capabilities -->
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#141D21">
+  <meta name="theme-color" content="#0B0E14">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="TradeFourge">
-  <meta name="application-name" content="TradeFourge">
-  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <meta name="apple-mobile-web-app-title" content="TradeSync">
+  <meta name="application-name" content="TradeSync">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <meta property="og:image" content="assets/icons/logo.png">
 
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -27,7 +28,7 @@
   <!-- Custom Stylesheets -->
   <script>
     (function () {
-      var VALID = { classic: '#141D21', midnight: '#0B1218', light: '#F1F5F9' };
+      var VALID = { classic: '#0B0E14', midnight: '#0B1218', light: '#F1F5F9', teddy: '#E6D5C1' };
       var theme = 'classic';
       try {
         var raw = localStorage.getItem('tradefourge_theme') || localStorage.getItem('tradeforge_theme');
@@ -39,6 +40,7 @@
           }
         }
         var norm = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+        if (norm === 'candlebook') norm = 'teddy';
         if (VALID[norm]) theme = norm;
       } catch (e) {}
       document.documentElement.setAttribute('data-theme', theme);
@@ -64,7 +66,7 @@
   </script>
 
   <!-- ==================== AUTHENTICATION GATE (LOGIN / CREATE ACCOUNT) ==================== -->
-  <section id="authGateView" class="auth-gate-view" aria-label="TradeFourge Authentication" aria-hidden="false">
+  <section id="authGateView" class="auth-gate-view" aria-label="TradeSync Labs Authentication" aria-hidden="false">
     <div class="auth-gate-grid-glow" aria-hidden="true"></div>
 
     <div class="auth-shell">
@@ -72,10 +74,10 @@
         <!-- Brand Identity -->
         <header class="auth-brand-header">
           <div class="auth-logo-badge" aria-hidden="true">
-            <img src="assets/icons/logo.png" alt="" class="logo-icon-img" width="48" height="48">
+            <img src="assets/icons/logo.png" alt="TradeSync Labs logo" class="logo-icon-img" width="48" height="48">
           </div>
-          <h1 class="auth-brand-title">TradeFourge</h1>
-          <p class="auth-brand-subtitle">Your Trading Performance. One Workspace.</p>
+          <h1 class="auth-brand-title">TradeSync Labs</h1>
+          <p class="auth-brand-subtitle">Sign in once to access TradeSync &amp; Candlebook.</p>
         </header>
 
         <!-- Returning Google Session Shortcut -->
@@ -237,7 +239,7 @@
                 </span>
               </label>
               <div class="auth-terms-inline" id="authTermsInlineBox" hidden>
-                TradeFourge is a personal trading analytics journal. Your journal data is stored locally in your browser and, when connected with Google, synced privately inside your own Google Drive (<code>My Drive / TradeFourge</code>) using <code>drive.file</code> scope. TradeFourge provides analytics only and does not offer financial advice. Read our full <a href="/terms-of-service">Terms of Service</a> and <a href="/privacy-policy">Privacy Policy</a>.
+                TradeSync is a personal trading analytics journal. Your journal data is stored locally in your browser and, when connected with Google, synced privately inside your own Google Drive (<code>My Drive / TradeFourge</code>) using <code>drive.file</code> scope. TradeSync provides analytics only and does not offer financial advice. Read our full <a href="/terms-of-service">Terms of Service</a> and <a href="/privacy-policy">Privacy Policy</a>.
               </div>
               <div class="auth-field-error" id="authRegisterTermsError" aria-live="polite"></div>
             </div>
@@ -302,6 +304,87 @@
     </div>
   </section>
 
+  <!-- ==================== 2-CARD GATEWAY HUB (POST-LOGIN) ==================== -->
+  <section id="gatewayHubView" class="gateway-hub-view" aria-label="TradeSync Labs Workspace Gateway" aria-hidden="true">
+    <div class="gateway-bg-glow" aria-hidden="true"></div>
+
+    <header class="gateway-topbar">
+      <div class="gateway-studio-brand">
+        <img src="assets/icons/logo.png" alt="TradeSync Labs logo" width="28" height="28">
+        <span>TradeSync Labs</span>
+        <span class="gateway-studio-tag">Workspace Hub</span>
+      </div>
+      <div class="gateway-user-bar">
+        <div class="gateway-user-pill">
+          <img id="gatewayUserAvatar" class="gateway-user-avatar" alt="Google Profile" hidden>
+          <span id="gatewayUserInitials" class="gateway-user-initials">U</span>
+          <span id="gatewayUserEmail" class="gateway-user-email">Signed in</span>
+        </div>
+        <button type="button" class="gateway-signout-btn" id="btnGatewaySignOut">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="gateway-center">
+      <div class="gateway-hero">
+        <h1 class="gateway-hero-title" id="gatewayWelcomeTitle">Welcome back</h1>
+        <p class="gateway-hero-sub">Select an app to launch from your TradeSync Labs account.</p>
+      </div>
+
+      <div class="gateway-cards-grid">
+        <!-- Card 1: TradeSync -->
+        <button type="button" class="gateway-app-card tradesync" id="btnLaunchTradeSync">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon tradesync">
+                <img src="assets/icons/logo.png" alt="TradeSync logo" width="42" height="42">
+              </div>
+              <span class="gateway-card-badge tradesync">Terminal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">TradeSync</h2>
+              <p class="gateway-card-desc">Analytics, Trade Log, Reports &amp; Performance Telemetry</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status" id="gatewayTradeCountPill">Ready</span>
+            <span class="gateway-card-cta">Open TradeSync &rarr;</span>
+          </div>
+        </button>
+
+        <!-- Card 2: Candlebook -->
+        <button type="button" class="gateway-app-card candlebook" id="btnLaunchCandlebook">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon candlebook" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  <line x1="12" y1="7" x2="12" y2="13"></line>
+                  <line x1="9" y1="10" x2="15" y2="10"></line>
+                </svg>
+              </div>
+              <span class="gateway-card-badge candlebook">Journal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">Candlebook</h2>
+              <p class="gateway-card-desc">Quiet pages for deliberate reflection &amp; daily trading journal</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status">candlebook-rho.vercel.app</span>
+            <span class="gateway-card-cta">Open Candlebook &#8599;</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <footer class="gateway-footer">
+      <span>TradeSync Labs</span> &bull;
+      <a href="/privacy-policy">Privacy Policy</a> &bull;
+      <a href="/terms-of-service">Terms of Service</a>
+    </footer>
+  </section>
+
   <!-- Full-Window Drag & Drop CSV Overlay -->
   <div id="windowDragOverlay" class="window-drag-overlay">
     <div class="window-drag-box">
@@ -339,12 +422,35 @@
             </svg>
           </button>
 
-          <div class="brand-logo" id="headerBrandLogo" role="link" tabindex="0" title="TradeFourge Dashboard" aria-label="TradeFourge Dashboard">
+          <div class="brand-logo" id="headerBrandLogo" role="link" tabindex="0" title="TradeSync Dashboard" aria-label="TradeSync Dashboard">
             <div class="logo-icon">
-              <img src="assets/icons/logo.png" alt="" class="logo-icon-img" width="34" height="34">
+              <img src="assets/icons/logo.png" alt="TradeSync logo" class="logo-icon-img" width="34" height="34">
             </div>
             <div class="brand-text-stack">
-              <span class="brand-name">TRADE<span class="brand-name-accent">FOURGE</span></span>
+              <span class="brand-name">TRADE<span class="brand-name-accent">SYNC</span></span>
+            </div>
+          </div>
+
+          <!-- Quick App Switcher (Gateway Hub / Candlebook) -->
+          <div class="app-switcher-wrap" id="appSwitcherWrap">
+            <button type="button" class="app-switcher-btn" id="btnAppSwitcher" aria-haspopup="menu" aria-expanded="false" title="Switch Apps (Gateway Hub &amp; Candlebook)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              </svg>
+              <span class="app-switcher-label">All Apps</span>
+            </button>
+            <div class="app-switcher-menu" id="appSwitcherMenu" role="menu">
+              <button type="button" class="app-switcher-item" id="btnSwitchToHub" role="menuitem">
+                <span>Gateway Hub</span>
+                <span class="app-switcher-item-sub">2-Card Launcher</span>
+              </button>
+              <button type="button" class="app-switcher-item" id="btnSwitchToCandlebook" role="menuitem">
+                <span>Candlebook &#8599;</span>
+                <span class="app-switcher-item-sub">Trading Journal</span>
+              </button>
             </div>
           </div>
         </div>
@@ -609,38 +715,6 @@
             <span class="nav-label">Reports</span>
           </div>
 
-          <div class="nav-item" data-view="strategy-bot" data-tooltip="Fourge AI" role="button" tabindex="0" aria-label="Fourge AI">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path>
-              <circle cx="9" cy="13" r="1.25" fill="currentColor"></circle>
-              <circle cx="15" cy="13" r="1.25" fill="currentColor"></circle>
-            </svg>
-            <span class="nav-label nav-label-flex">
-              <span>Fourge AI</span>
-              <span class="nav-badge-ai">AI</span>
-            </span>
-          </div>
-
-          <div class="nav-item sidebar-expanded-only" data-view="mt5" role="button" tabindex="0" aria-label="MT5 Sync">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-            </svg>
-            <span class="nav-label nav-label-flex">
-              <span>MT5 Sync</span>
-              <span class="nav-badge-live">LIVE</span>
-            </span>
-          </div>
-
-          <div class="sidebar-section-label sidebar-section-label-spaced">SYSTEM &amp; JOURNAL</div>
-
-          <div class="nav-item sidebar-expanded-only" data-view="strategies" role="button" tabindex="0" aria-label="Playbooks &amp; Notes">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            </svg>
-            <span class="nav-label">Playbooks &amp; Notes</span>
-          </div>
-
           <div class="nav-item" data-view="settings" data-tooltip="Settings" role="button" tabindex="0" aria-label="Settings">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="3"></circle>
@@ -649,17 +723,6 @@
             <span class="nav-label">Settings</span>
           </div>
 
-          <div class="nav-item install-nav-item sidebar-expanded-only" id="sidebarInstallBtn" role="button" tabindex="0" aria-label="Install App">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
-              <line x1="12" y1="18" x2="12.01" y2="18"></line>
-              <path d="M12 7v6m0 0-2.5-2.5M12 13l2.5-2.5"></path>
-            </svg>
-            <span class="nav-label nav-label-flex">
-              <span id="installBtnLabel">Install App</span>
-              <span id="installStatusBadge" class="install-status-badge">App</span>
-            </span>
-          </div>
         </nav>
 
         <div class="sidebar-footer">
@@ -725,8 +788,8 @@
             </div>
           </div>
 
-          <!-- ROW 1: 4 HERO COMMAND BLOCKS -->
-          <div class="kpi-grid">
+          <!-- ROW 1: 4 CLEAN HERO KPI CARDS -->
+          <div class="kpi-grid hero-kpi-grid-clean">
             <!-- KPI 1: Total Net P&L -->
             <div class="kpi-card hero-kpi-card kpi-card-primary">
               <div class="kpi-card-header">
@@ -739,14 +802,14 @@
               <div class="kpi-main-row">
                 <div class="kpi-value profit" id="kpiNetPnL">+$0.00</div>
               </div>
-              <div class="kpi-visual">
-                <div class="progress-bar-wrap">
+              <div class="kpi-visual kpi-visual-pills">
+                <div class="hero-kpi-bar-hidden" aria-hidden="true">
                   <div class="progress-segment profit" id="kpiWinsBar" style="width: 50%;"></div>
                   <div class="progress-segment loss" id="kpiLossesBar" style="width: 50%;"></div>
                 </div>
-                <div class="kpi-sub-row">
-                  <span id="kpiWinsCountText">0 Wins</span>
-                  <span id="kpiLossesCountText">0 Losses</span>
+                <div class="kpi-sub-pills">
+                  <span class="pill-stat win" id="kpiWinsCountText">0 Wins</span>
+                  <span class="pill-stat loss" id="kpiLossesCountText">0 Losses</span>
                 </div>
               </div>
             </div>
@@ -763,12 +826,10 @@
               <div class="kpi-main-row">
                 <div class="kpi-value" id="kpiProfitFactor">0.00</div>
               </div>
-              <div class="kpi-visual">
-                <div class="kpi-sub-row">
-                  <span>Gross Profit: <strong class="profit-text" id="kpiGrossProfit">$0.00</strong></span>
-                </div>
-                <div class="kpi-sub-row" style="margin-top: 4px;">
-                  <span>Gross Loss: <strong class="loss-text" id="kpiGrossLoss">$0.00</strong></span>
+              <div class="kpi-visual kpi-visual-pills">
+                <div class="kpi-sub-row hero-meta-pair">
+                  <span>GP <strong class="profit-text" id="kpiGrossProfit">$0.00</strong></span>
+                  <span>GL <strong class="loss-text" id="kpiGrossLoss">$0.00</strong></span>
                 </div>
               </div>
             </div>
@@ -785,8 +846,8 @@
               <div class="kpi-main-row">
                 <div class="kpi-value" id="kpiWinRate">0.0%</div>
               </div>
-              <div class="kpi-visual">
-                <div class="progress-bar-wrap">
+              <div class="kpi-visual kpi-visual-pills">
+                <div class="hero-kpi-bar-hidden" aria-hidden="true">
                   <div class="progress-segment profit" id="kpiWinBar" style="width: 50%;"></div>
                   <div class="progress-segment neutral" id="kpiBeBar" style="width: 0%;"></div>
                   <div class="progress-segment loss" id="kpiLossBar" style="width: 50%;"></div>
@@ -799,98 +860,28 @@
               </div>
             </div>
 
-            <!-- KPI 4: Net Return % / Account Capital Solver -->
-            <div class="kpi-card hero-kpi-card" id="kpiNetReturnCard">
+            <!-- KPI 4: Expectancy / Trade -->
+            <div class="kpi-card hero-kpi-card">
               <div class="kpi-card-header">
                 <div class="kpi-title">
-                  <span>NET RETURN TOOL</span>
-                  <span class="info-dot" title="Enter your starting account balance to calculate exact % return and ending equity">i</span>
+                  <span>EXPECTANCY / TRADE</span>
+                  <span class="info-dot" title="Average expected return per closed trade">i</span>
                 </div>
-                <button type="button" class="kpi-action-btn" id="btnEditCapital" title="Set Starting Account Size">
-                  Set Balance
-                </button>
+                <span class="kpi-tag">AVG / TRADE</span>
               </div>
-
-              <!-- Display State -->
-              <div id="kpiNetReturnDisplay">
-                <div class="kpi-main-row">
-                  <div class="kpi-value" id="kpiNetReturn">--</div>
-                  <span class="kpi-tag" id="kpiNetReturnTag">ROI</span>
-                </div>
-                <div class="kpi-visual">
-                  <div class="kpi-sub-row">
-                    <span id="kpiStartingCapitalLabel">Start: Not set</span>
-                    <span id="kpiNetReturnPnlLabel"></span>
-                  </div>
-                  <div class="kpi-sub-row" style="margin-top: 4px;">
-                    <span id="kpiEndingEquityLabel">End Equity: --</span>
-                  </div>
-                </div>
+              <div class="kpi-main-row">
+                <div class="kpi-value" id="kpiExpectancy">$0.00</div>
               </div>
-
-              <!-- Inline Input Form State -->
-              <div id="kpiCapitalInlineForm" class="kpi-inline-capital-form" style="display: none;">
-                <label class="kpi-inline-label" for="kpiInlineCapitalInput">Starting Account Balance</label>
-                <div class="kpi-inline-input-row">
-                  <span class="kpi-inline-prefix" id="kpiInlineCurrencyPrefix">$</span>
-                  <input type="number" id="kpiInlineCapitalInput" class="kpi-inline-input" placeholder="e.g. 1000" min="1" step="any">
-                  <button type="button" id="btnInlineCalculateCapital" class="kpi-inline-calc-btn">Apply</button>
+              <div class="kpi-visual kpi-visual-pills">
+                <div class="kpi-sub-row">
+                  <span id="kpiExpectancySub">Avg return per trade</span>
                 </div>
-                <div class="kpi-inline-hint">Press Enter to compute ROI % &amp; Ending Equity</div>
               </div>
             </div>
           </div>
 
-          <!-- ROW 2: SECONDARY SOLID METRIC BLOCKS + SESSION EXTREMES -->
-          <div class="secondary-kpi-grid">
-            <div class="mini-kpi">
-              <span class="mini-kpi-label">AVG WIN</span>
-              <span class="mini-kpi-val profit" id="kpiAvgWin">+$0.00</span>
-              <span class="mini-kpi-sub" id="kpiAvgWinSub">0 winning trades</span>
-            </div>
-            <div class="mini-kpi">
-              <span class="mini-kpi-label">AVG LOSS</span>
-              <span class="mini-kpi-val loss" id="kpiAvgLoss">-$0.00</span>
-              <span class="mini-kpi-sub" id="kpiAvgLossSub">0 losing trades</span>
-            </div>
-            <div class="mini-kpi">
-              <span class="mini-kpi-label">EXPECTANCY / TRADE</span>
-              <span class="mini-kpi-val" id="kpiExpectancy">$0.00</span>
-              <span class="mini-kpi-sub" id="kpiExpectancySub">Avg return per trade</span>
-            </div>
-            <div class="mini-kpi">
-              <span class="mini-kpi-label">MAX DRAWDOWN</span>
-              <span class="mini-kpi-val loss" id="kpiMaxDrawdown">-$0.00</span>
-              <span class="mini-kpi-sub" id="kpiMaxDrawdownSub">Realized equity decline</span>
-            </div>
-            <div class="mini-kpi">
-              <span class="mini-kpi-label">LARGEST WIN</span>
-              <span class="mini-kpi-val profit" id="kpiLargestWin">+$0.00</span>
-              <span class="mini-kpi-sub" id="kpiLargestWinSub">No winning trades</span>
-            </div>
-            <div class="mini-kpi">
-              <span class="mini-kpi-label">LARGEST LOSS</span>
-              <span class="mini-kpi-val loss" id="kpiLargestLoss">-$0.00</span>
-              <span class="mini-kpi-sub" id="kpiLargestLossSub">No losing trades</span>
-            </div>
-            <div class="mini-kpi mini-kpi-highlight profit-border">
-              <div class="mini-kpi-top-row">
-                <span class="mini-kpi-label">BEST SESSION DAY</span>
-              </div>
-              <span class="mini-kpi-val profit" id="kpiBestDayVal">--</span>
-              <span class="mini-kpi-sub" id="kpiBestDayDate">No trades recorded</span>
-            </div>
-            <div class="mini-kpi mini-kpi-highlight loss-border">
-              <div class="mini-kpi-top-row">
-                <span class="mini-kpi-label">WORST SESSION DAY</span>
-              </div>
-              <span class="mini-kpi-val loss" id="kpiWorstDayVal">--</span>
-              <span class="mini-kpi-sub" id="kpiWorstDayDate">No trades recorded</span>
-            </div>
-          </div>
-
-          <!-- ROW 3: CENTRAL ANALYTICS GRID (EQUITY CURVE + STACKED WIN DONUT BLOCKS) -->
-          <div class="middle-analytics-grid">
+          <!-- ROW 2: MAIN BENTO ANALYTICS (2/3 EQUITY CURVE + 1/3 STACKED DONUTS) -->
+          <div class="middle-analytics-grid bento-analytics-grid">
             <!-- Left: Main Cumulative / Daily / Weekly / Monthly P&L Chart -->
             <div class="section-card main-equity-card">
               <div class="section-header">
@@ -1018,6 +1009,79 @@
                     <span class="lbl">PEAK P&amp;L</span>
                     <span class="val profit" id="donutDaysBestVal">+$0</span>
                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 3: COMPACT UNIFIED SECONDARY STATS STRIP -->
+          <div class="secondary-kpi-strip section-card">
+            <div class="secondary-kpi-grid unified-strip-grid">
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">AVG WIN</span>
+                <span class="mini-kpi-val profit" id="kpiAvgWin">+$0.00</span>
+                <span class="mini-kpi-sub" id="kpiAvgWinSub">0 winning trades</span>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">AVG LOSS</span>
+                <span class="mini-kpi-val loss" id="kpiAvgLoss">-$0.00</span>
+                <span class="mini-kpi-sub" id="kpiAvgLossSub">0 losing trades</span>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">LARGEST WIN</span>
+                <span class="mini-kpi-val profit" id="kpiLargestWin">+$0.00</span>
+                <span class="mini-kpi-sub" id="kpiLargestWinSub">No winning trades</span>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">LARGEST LOSS</span>
+                <span class="mini-kpi-val loss" id="kpiLargestLoss">-$0.00</span>
+                <span class="mini-kpi-sub" id="kpiLargestLossSub">No losing trades</span>
+              </div>
+              <div class="mini-kpi">
+                <div class="mini-kpi-top-row">
+                  <span class="mini-kpi-label">BEST SESSION DAY</span>
+                </div>
+                <span class="mini-kpi-val profit" id="kpiBestDayVal">--</span>
+                <span class="mini-kpi-sub" id="kpiBestDayDate">No trades recorded</span>
+              </div>
+              <div class="mini-kpi">
+                <div class="mini-kpi-top-row">
+                  <span class="mini-kpi-label">WORST SESSION DAY</span>
+                </div>
+                <span class="mini-kpi-val loss" id="kpiWorstDayVal">--</span>
+                <span class="mini-kpi-sub" id="kpiWorstDayDate">No trades recorded</span>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-kpi-label">MAX DRAWDOWN</span>
+                <span class="mini-kpi-val loss" id="kpiMaxDrawdown">-$0.00</span>
+                <span class="mini-kpi-sub" id="kpiMaxDrawdownSub">Realized equity decline</span>
+              </div>
+              <div class="mini-kpi mini-kpi-net-return" id="kpiNetReturnCard">
+                <div class="mini-kpi-top-row">
+                  <span class="mini-kpi-label">NET RETURN TOOL</span>
+                  <button type="button" class="kpi-action-btn" id="btnEditCapital" title="Set Starting Account Size">
+                    Edit
+                  </button>
+                </div>
+                <div id="kpiNetReturnDisplay">
+                  <div class="mini-net-return-val-row">
+                    <span class="mini-kpi-val" id="kpiNetReturn">--</span>
+                    <span class="kpi-tag" id="kpiNetReturnTag">ROI</span>
+                  </div>
+                  <div class="mini-kpi-sub mini-net-return-meta">
+                    <span id="kpiStartingCapitalLabel">Start: Not set</span>
+                    <span id="kpiNetReturnPnlLabel"></span>
+                  </div>
+                  <div class="mini-kpi-sub" id="kpiEndingEquityLabel">End Equity: --</div>
+                </div>
+                <div id="kpiCapitalInlineForm" class="kpi-inline-capital-form" style="display: none;">
+                  <label class="kpi-inline-label" for="kpiInlineCapitalInput">Starting Account Balance</label>
+                  <div class="kpi-inline-input-row">
+                    <span class="kpi-inline-prefix" id="kpiInlineCurrencyPrefix">$</span>
+                    <input type="number" id="kpiInlineCapitalInput" class="kpi-inline-input" placeholder="e.g. 1000" min="1" step="any">
+                    <button type="button" id="btnInlineCalculateCapital" class="kpi-inline-calc-btn">Apply</button>
+                  </div>
+                  <div class="kpi-inline-hint">Press Enter to compute ROI % &amp; Ending Equity</div>
                 </div>
               </div>
             </div>
@@ -1263,6 +1327,87 @@
 
         </section>
 
+  <!-- ==================== 2-CARD GATEWAY HUB (POST-LOGIN) ==================== -->
+  <section id="gatewayHubView" class="gateway-hub-view" aria-label="TradeSync Labs Workspace Gateway" aria-hidden="true">
+    <div class="gateway-bg-glow" aria-hidden="true"></div>
+
+    <header class="gateway-topbar">
+      <div class="gateway-studio-brand">
+        <img src="assets/icons/logo.png" alt="TradeSync Labs logo" width="28" height="28">
+        <span>TradeSync Labs</span>
+        <span class="gateway-studio-tag">Workspace Hub</span>
+      </div>
+      <div class="gateway-user-bar">
+        <div class="gateway-user-pill">
+          <img id="gatewayUserAvatar" class="gateway-user-avatar" alt="Google Profile" hidden>
+          <span id="gatewayUserInitials" class="gateway-user-initials">U</span>
+          <span id="gatewayUserEmail" class="gateway-user-email">Signed in</span>
+        </div>
+        <button type="button" class="gateway-signout-btn" id="btnGatewaySignOut">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="gateway-center">
+      <div class="gateway-hero">
+        <h1 class="gateway-hero-title" id="gatewayWelcomeTitle">Welcome back</h1>
+        <p class="gateway-hero-sub">Select an app to launch from your TradeSync Labs account.</p>
+      </div>
+
+      <div class="gateway-cards-grid">
+        <!-- Card 1: TradeSync -->
+        <button type="button" class="gateway-app-card tradesync" id="btnLaunchTradeSync">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon tradesync">
+                <img src="assets/icons/logo.png" alt="TradeSync logo" width="42" height="42">
+              </div>
+              <span class="gateway-card-badge tradesync">Terminal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">TradeSync</h2>
+              <p class="gateway-card-desc">Analytics, Trade Log, Reports &amp; Performance Telemetry</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status" id="gatewayTradeCountPill">Ready</span>
+            <span class="gateway-card-cta">Open TradeSync &rarr;</span>
+          </div>
+        </button>
+
+        <!-- Card 2: Candlebook -->
+        <button type="button" class="gateway-app-card candlebook" id="btnLaunchCandlebook">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon candlebook" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  <line x1="12" y1="7" x2="12" y2="13"></line>
+                  <line x1="9" y1="10" x2="15" y2="10"></line>
+                </svg>
+              </div>
+              <span class="gateway-card-badge candlebook">Journal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">Candlebook</h2>
+              <p class="gateway-card-desc">Quiet pages for deliberate reflection &amp; daily trading journal</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status">candlebook-rho.vercel.app</span>
+            <span class="gateway-card-cta">Open Candlebook &#8599;</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <footer class="gateway-footer">
+      <span>TradeSync Labs</span> &bull;
+      <a href="/privacy-policy">Privacy Policy</a> &bull;
+      <a href="/terms-of-service">Terms of Service</a>
+    </footer>
+  </section>
+
         <!-- ==================== VIEW 2: ANALYTICS WORKSTATION ==================== -->
         <section class="view-section" id="view-analytics">
           <div class="analytics-page-header">
@@ -1457,7 +1602,7 @@
               </div>
 
               <div class="analytics-lot-bottom-grid">
-                <div class="analytics-lot-left-stack">
+                <div class="analytics-lot-charts-row">
                   <div class="section-card analytics-lot-chart-card">
                     <div class="section-header">
                       <div>
@@ -1496,14 +1641,14 @@
                   </div>
                 </div>
 
-                <div class="section-card">
+                <div class="section-card analytics-lot-table-card">
                   <div class="section-header">
                     <div>
                       <div class="section-title">PERFORMANCE BY POSITION SIZE</div>
                       <div class="section-subtitle">Win rate and expectancy grouped by lot size</div>
                     </div>
                   </div>
-                  <div class="table-container">
+                  <div class="table-container analytics-lot-table-wrap">
                     <table class="data-table">
                       <thead>
                         <tr>
@@ -1522,6 +1667,87 @@
             </div>
           </div>
         </section>
+
+  <!-- ==================== 2-CARD GATEWAY HUB (POST-LOGIN) ==================== -->
+  <section id="gatewayHubView" class="gateway-hub-view" aria-label="TradeSync Labs Workspace Gateway" aria-hidden="true">
+    <div class="gateway-bg-glow" aria-hidden="true"></div>
+
+    <header class="gateway-topbar">
+      <div class="gateway-studio-brand">
+        <img src="assets/icons/logo.png" alt="TradeSync Labs logo" width="28" height="28">
+        <span>TradeSync Labs</span>
+        <span class="gateway-studio-tag">Workspace Hub</span>
+      </div>
+      <div class="gateway-user-bar">
+        <div class="gateway-user-pill">
+          <img id="gatewayUserAvatar" class="gateway-user-avatar" alt="Google Profile" hidden>
+          <span id="gatewayUserInitials" class="gateway-user-initials">U</span>
+          <span id="gatewayUserEmail" class="gateway-user-email">Signed in</span>
+        </div>
+        <button type="button" class="gateway-signout-btn" id="btnGatewaySignOut">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="gateway-center">
+      <div class="gateway-hero">
+        <h1 class="gateway-hero-title" id="gatewayWelcomeTitle">Welcome back</h1>
+        <p class="gateway-hero-sub">Select an app to launch from your TradeSync Labs account.</p>
+      </div>
+
+      <div class="gateway-cards-grid">
+        <!-- Card 1: TradeSync -->
+        <button type="button" class="gateway-app-card tradesync" id="btnLaunchTradeSync">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon tradesync">
+                <img src="assets/icons/logo.png" alt="TradeSync logo" width="42" height="42">
+              </div>
+              <span class="gateway-card-badge tradesync">Terminal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">TradeSync</h2>
+              <p class="gateway-card-desc">Analytics, Trade Log, Reports &amp; Performance Telemetry</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status" id="gatewayTradeCountPill">Ready</span>
+            <span class="gateway-card-cta">Open TradeSync &rarr;</span>
+          </div>
+        </button>
+
+        <!-- Card 2: Candlebook -->
+        <button type="button" class="gateway-app-card candlebook" id="btnLaunchCandlebook">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon candlebook" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  <line x1="12" y1="7" x2="12" y2="13"></line>
+                  <line x1="9" y1="10" x2="15" y2="10"></line>
+                </svg>
+              </div>
+              <span class="gateway-card-badge candlebook">Journal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">Candlebook</h2>
+              <p class="gateway-card-desc">Quiet pages for deliberate reflection &amp; daily trading journal</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status">candlebook-rho.vercel.app</span>
+            <span class="gateway-card-cta">Open Candlebook &#8599;</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <footer class="gateway-footer">
+      <span>TradeSync Labs</span> &bull;
+      <a href="/privacy-policy">Privacy Policy</a> &bull;
+      <a href="/terms-of-service">Terms of Service</a>
+    </footer>
+  </section>
 
         <!-- ==================== VIEW 3: TRADE LOG & EXECUTION LEDGER ==================== -->
         <section class="view-section" id="view-tradelog">
@@ -1621,414 +1847,88 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW 4: FOURGE AI INTELLIGENCE ==================== -->
-        <section class="view-section" id="view-strategy-bot">
-          <div class="bot-workspace">
-            <div class="bot-chat-main">
-              <!-- Top Header Bar -->
-              <div class="bot-chat-header">
-                <div class="bot-header-left">
-                  <div class="bot-avatar-badge">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                      <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path>
-                      <circle cx="9" cy="13" r="1.25" fill="currentColor"></circle>
-                      <circle cx="15" cy="13" r="1.25" fill="currentColor"></circle>
-                    </svg>
-                  </div>
-                  <div>
-                    <div class="bot-title-row">
-                      <h2 class="bot-main-title">Fourge AI Intelligence</h2>
-                      <span class="bot-status-pill online" id="botLiveStatusBadge">
-                        <span class="pulse-dot"></span> Fourge AI Live
-                      </span>
-                    </div>
-                    <p class="bot-subtitle" id="botContextText">Institutional Quantitative Co-pilot &amp; Strategy Auditor</p>
-                  </div>
-                </div>
+  <!-- ==================== 2-CARD GATEWAY HUB (POST-LOGIN) ==================== -->
+  <section id="gatewayHubView" class="gateway-hub-view" aria-label="TradeSync Labs Workspace Gateway" aria-hidden="true">
+    <div class="gateway-bg-glow" aria-hidden="true"></div>
 
-                <div class="bot-header-actions">
-                  <span class="bot-badge bot-badge-neutral" id="botContextBadge" style="display:none;">0 Trades</span>
+    <header class="gateway-topbar">
+      <div class="gateway-studio-brand">
+        <img src="assets/icons/logo.png" alt="TradeSync Labs logo" width="28" height="28">
+        <span>TradeSync Labs</span>
+        <span class="gateway-studio-tag">Workspace Hub</span>
+      </div>
+      <div class="gateway-user-bar">
+        <div class="gateway-user-pill">
+          <img id="gatewayUserAvatar" class="gateway-user-avatar" alt="Google Profile" hidden>
+          <span id="gatewayUserInitials" class="gateway-user-initials">U</span>
+          <span id="gatewayUserEmail" class="gateway-user-email">Signed in</span>
+        </div>
+        <button type="button" class="gateway-signout-btn" id="btnGatewaySignOut">Sign Out</button>
+      </div>
+    </header>
 
-                  <!-- Gemini Model Selector Dropdown -->
-                  <div class="bot-model-selector-wrap" title="Select Gemini AI Model">
-                    <select id="botModelSelect" class="bot-model-select" aria-label="Select Gemini AI Model">
-                      <option value="gemini-3.7-flash">gemini-3.7-flash</option>
-                      <option value="gemini-3.8-flash">gemini-3.8-flash</option>
-                      <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-                      <option value="gemini-3.5-flash">gemini-3.5-flash</option>
-                    </select>
-                  </div>
+    <div class="gateway-center">
+      <div class="gateway-hero">
+        <h1 class="gateway-hero-title" id="gatewayWelcomeTitle">Welcome back</h1>
+        <p class="gateway-hero-sub">Select an app to launch from your TradeSync Labs account.</p>
+      </div>
 
-                  <!-- Online / Offline Mode Toggle -->
-                  <button type="button" class="btn-secondary bot-mode-toggle-btn online" id="botModeToggleBtn" title="Toggle between Online Gemini AI and Offline Local Engine">
-                    <span id="botModeToggleText">● AI ON</span>
-                  </button>
-
-                  <!-- Real-Time Token Usage Gauge -->
-                  <div class="bot-token-gauge" id="botTokenGauge" title="Session Token Usage vs 1,000,000 Context Window">
-                    <div class="token-gauge-top">
-                      <span class="token-gauge-label">TOKENS</span>
-                      <span class="token-gauge-val" id="tokenUsageVal"><strong>0</strong> / 1.0M <span class="token-sub">tok</span></span>
-                      <span class="token-gauge-pct" id="tokenUsagePct">0.0%</span>
-                    </div>
-                    <div class="token-gauge-track">
-                      <div class="token-gauge-bar" id="tokenUsageBar" style="width: 0%;"></div>
-                    </div>
-                    <div class="token-gauge-meta">
-                      <span id="tokenSessionVal">Project: PRIMARY</span>
-                    </div>
-                  </div>
-
-                  <button class="btn-secondary bot-action-btn" id="botExportChatBtn" title="Export Conversation to Markdown">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                      <polyline points="7 10 12 15 17 10"></polyline>
-                      <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                    <span>Export</span>
-                  </button>
-                  <button class="btn-secondary bot-action-btn" id="botClearChatBtn" title="Reset Conversation">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    </svg>
-                    <span>Reset</span>
-                  </button>
-                </div>
+      <div class="gateway-cards-grid">
+        <!-- Card 1: TradeSync -->
+        <button type="button" class="gateway-app-card tradesync" id="btnLaunchTradeSync">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon tradesync">
+                <img src="assets/icons/logo.png" alt="TradeSync logo" width="42" height="42">
               </div>
-
-              <!-- Message Stream -->
-              <div class="bot-chat-messages" id="botChatMessages">
-                <div class="bot-welcome-card" id="botWelcomeCard">
-                  <div class="bot-welcome-header">
-                    <h3 class="bot-welcome-title">Fourge AI</h3>
-                    <p class="bot-welcome-desc">Ask anything about your trading history, risk management, symbol performance, or strategy edge.</p>
-                  </div>
-                  <div class="bot-suggested-wrap">
-                    <div class="bot-suggested-title">Suggested Inquiries</div>
-                    <div class="bot-suggested-chips">
-                      <button type="button" class="bot-prompt-chip" data-prompt="Run a full strategy audit on my trade history. Highlight my biggest strengths, critical leaks, and top actionable recommendations.">Full Strategy Audit</button>
-                      <button type="button" class="bot-prompt-chip" data-prompt="Analyze my biggest losing trades. What common patterns or mistakes stand out?">Biggest Losses</button>
-                      <button type="button" class="bot-prompt-chip" data-prompt="What are my best and worst performing symbols? Provide win rates, net profit, and profit factors for each.">Best &amp; Worst Symbols</button>
-                      <button type="button" class="bot-prompt-chip" data-prompt="Analyze my trade hold times. Do I hold losing trades longer than winning trades?">Hold Time</button>
-                      <button type="button" class="bot-prompt-chip" data-prompt="Audit my risk-to-reward ratio and average win vs average loss. Is my payoff ratio healthy?">Risk/Reward</button>
-                      <button type="button" class="bot-prompt-chip" data-prompt="Calculate my profit factor, win rate, and expectancy. Are these metrics sustainable?">Profit Factor</button>
-                      <button type="button" class="bot-prompt-chip" data-prompt="Which days of the week or trading sessions produce my best and worst performance?">Best Days to Trade</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Input Composer Area -->
-              <div class="bot-input-area">
-                <div class="bot-input-box">
-                  <textarea id="botChatInput" rows="1" placeholder="Ask Fourge AI about your trades, exact dates, win rate, symbols, or risk..."></textarea>
-                  <button class="bot-send-btn" id="botSendBtn" title="Send Message">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <line x1="22" y1="2" x2="11" y2="13"></line>
-                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                    </svg>
-                  </button>
-                </div>
-              </div>
+              <span class="gateway-card-badge tradesync">Terminal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">TradeSync</h2>
+              <p class="gateway-card-desc">Analytics, Trade Log, Reports &amp; Performance Telemetry</p>
             </div>
           </div>
-        </section>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status" id="gatewayTradeCountPill">Ready</span>
+            <span class="gateway-card-cta">Open TradeSync &rarr;</span>
+          </div>
+        </button>
 
-        <!-- ==================== VIEW 5: METATRADER 5 (MT5) LIVE TERMINAL ==================== -->
-        <section class="view-section" id="view-mt5">
-          <!-- STATE A: NOT CONNECTED (CONNECT FORM + ARCHITECTURE TELEMETRY) -->
-          <div id="mt5ConnectState" class="mt5-connect-wrapper">
-            <div class="mt5-connect-grid">
-              <div class="section-card mt5-connect-card">
-                <div class="mt5-connect-header">
-                  <div class="mt5-logo-badge">MT5</div>
-                  <div>
-                    <div class="workstation-kicker">DIRECT BROKER BRIDGE</div>
-                    <h2 class="mt5-connect-title">Connect MetaTrader 5 Terminal</h2>
-                    <p class="mt5-connect-subtitle">Link your MT5 trading account using read-only investor credentials for real-time telemetry and 1-click ledger import.</p>
-                  </div>
-                </div>
-
-                <form id="mt5ConnectForm" class="mt5-connect-form">
-                  <div class="form-group">
-                    <label for="mt5BrokerSelect">Select Broker</label>
-                    <select id="mt5BrokerSelect" class="form-control">
-                      <option value="Exness">Exness</option>
-                      <option value="FTMO">FTMO</option>
-                      <option value="IC Markets">IC Markets</option>
-                      <option value="XM">XM Global</option>
-                      <option value="Pepperstone">Pepperstone</option>
-                      <option value="Deriv">Deriv</option>
-                      <option value="JustMarkets">JustMarkets</option>
-                      <option value="Other">Other / Custom Server</option>
-                    </select>
-                  </div>
-
-                  <div class="mt5-form-row">
-                    <div class="form-group">
-                      <label for="mt5AccountInput">MT5 Account Login ID</label>
-                      <input type="text" id="mt5AccountInput" class="form-control" placeholder="e.g. 12345678" required>
-                    </div>
-                    <div class="form-group">
-                      <label for="mt5ServerInput">Broker Server</label>
-                      <input type="text" id="mt5ServerInput" class="form-control" value="Exness-MT5Real11" placeholder="e.g. Exness-MT5Real11" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="mt5PasswordInput">Investor (Read-Only) Password</label>
-                    <input type="password" id="mt5PasswordInput" class="form-control" placeholder="Enter read-only investor password" required>
-                  </div>
-
-                  <label class="mt5-readonly-check">
-                    <input type="checkbox" id="mt5ReadOnlyCheck" checked>
-                    <div>
-                      <strong>Enforce Read-Only Investor Mode (Recommended)</strong>
-                      <p>TradeFourge only reads account metrics, open positions, and closed trade history. No orders can ever be executed or modified.</p>
-                    </div>
-                  </label>
-
-                  <div class="mt5-connect-actions">
-                    <button type="submit" id="btnMT5Submit" class="btn-primary" style="flex: 1; padding: 12px 20px; font-size: 0.92rem;">Connect MT5 Terminal</button>
-                    <button type="button" id="btnMT5DemoFill" class="btn-secondary" style="padding: 12px 16px;">Load Demo Account</button>
-                  </div>
-                </form>
+        <!-- Card 2: Candlebook -->
+        <button type="button" class="gateway-app-card candlebook" id="btnLaunchCandlebook">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon candlebook" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  <line x1="12" y1="7" x2="12" y2="13"></line>
+                  <line x1="9" y1="10" x2="15" y2="10"></line>
+                </svg>
               </div>
-
-              <!-- Right Column: Institutional Bridge Architecture Info -->
-              <div class="mt5-bridge-specs-col">
-                <div class="section-card" style="padding: 22px;">
-                  <div class="workstation-kicker" style="margin-bottom: 6px;">TERMINAL PROTOCOL</div>
-                  <h3 style="font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; color: var(--text-main); margin-bottom: 14px;">Zero-Execution Security Architecture</h3>
-                  <div class="mt5-spec-list">
-                    <div class="mt5-spec-item">
-                      <span class="mt5-spec-badge">READ-ONLY</span>
-                      <div>
-                        <strong>Investor Password Isolation</strong>
-                        <p>Uses native MT5 investor authentication—order placement, modification, and withdrawal permissions are disabled at the broker server level.</p>
-                      </div>
-                    </div>
-                    <div class="mt5-spec-item">
-                      <span class="mt5-spec-badge">REAL-TIME</span>
-                      <div>
-                        <strong>Sub-Second Equity &amp; Margin Telemetry</strong>
-                        <p>Streams live Balance, Equity, Free Margin, Margin Level %, and floating P&amp;L across all active positions.</p>
-                      </div>
-                    </div>
-                    <div class="mt5-spec-item">
-                      <span class="mt5-spec-badge">DEDUPLICATED</span>
-                      <div>
-                        <strong>1-Click Ledger Synchronization</strong>
-                        <p>Automatically fingerprints ticket IDs and timestamps so importing closed MT5 history never duplicates existing journal records.</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <span class="gateway-card-badge candlebook">Journal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">Candlebook</h2>
+              <p class="gateway-card-desc">Quiet pages for deliberate reflection &amp; daily trading journal</p>
             </div>
           </div>
-
-          <!-- STATE B: CONNECTED LIVE TERMINAL DASHBOARD -->
-          <div id="mt5DashboardState" class="mt5-dashboard-wrapper" style="display: none; flex-direction: column; gap: 20px;">
-            <div class="section-card mt5-terminal-header-bar">
-              <div class="mt5-terminal-status-left">
-                <span class="mt5-live-pill"><span class="pulse-dot"></span> LIVE MT5 TERMINAL</span>
-                <div class="mt5-terminal-meta">
-                  <strong id="mt5ConnectedBroker">Exness</strong> &bull;
-                  Account <span id="mt5ConnectedAccount" style="font-family: var(--font-mono);">12345678</span> &bull;
-                  Server: <span id="mt5ConnectedServer" style="font-family: var(--font-mono);">Exness-MT5Real11</span>
-                </div>
-              </div>
-              <div class="mt5-terminal-actions">
-                <button type="button" id="btnMT5Sync" class="btn-secondary">↻ Sync Live Data</button>
-                <button type="button" id="btnMT5ImportToTradeFourge" class="btn-upload-csv">↓ Import History to TradeFourge</button>
-                <button type="button" id="btnMT5Disconnect" class="btn-danger-outline">Disconnect</button>
-              </div>
-            </div>
-
-            <div class="mt5-kpi-grid">
-              <div class="kpi-card mt5-kpi-card">
-                <span class="mt5-kpi-label">BALANCE</span>
-                <span class="mt5-kpi-value" id="mt5KpiBalance">$1,082.78</span>
-              </div>
-              <div class="kpi-card mt5-kpi-card">
-                <span class="mt5-kpi-label">EQUITY</span>
-                <span class="mt5-kpi-value" id="mt5KpiEquity">$1,094.32</span>
-              </div>
-              <div class="kpi-card mt5-kpi-card">
-                <span class="mt5-kpi-label">FREE MARGIN</span>
-                <span class="mt5-kpi-value" id="mt5KpiFreeMargin">$942.18</span>
-              </div>
-              <div class="kpi-card mt5-kpi-card">
-                <span class="mt5-kpi-label">MARGIN LEVEL</span>
-                <span class="mt5-kpi-value" id="mt5KpiMarginLevel">718.5%</span>
-              </div>
-              <div class="kpi-card mt5-kpi-card">
-                <span class="mt5-kpi-label">OPEN POSITIONS</span>
-                <span class="mt5-kpi-value" id="mt5KpiOpenPositions">2</span>
-              </div>
-              <div class="kpi-card mt5-kpi-card">
-                <span class="mt5-kpi-label">TODAY'S P&amp;L</span>
-                <span class="mt5-kpi-value profit" id="mt5KpiTodayPnl">+$42.18</span>
-              </div>
-            </div>
-
-            <div class="section-card">
-              <div class="mt5-subtabs-nav">
-                <button type="button" class="mt5-subtab-btn active" data-tab="overview">Account Overview</button>
-                <button type="button" class="mt5-subtab-btn" data-tab="positions">Open Positions</button>
-                <button type="button" class="mt5-subtab-btn" data-tab="history">Trade History</button>
-                <button type="button" class="mt5-subtab-btn" data-tab="orders">Orders</button>
-                <button type="button" class="mt5-subtab-btn" data-tab="deals">Deals</button>
-                <button type="button" class="mt5-subtab-btn" data-tab="sync">Sync Engine</button>
-              </div>
-
-              <div class="section-body">
-                <div id="mt5TabPane-overview" class="mt5-tab-pane active"></div>
-
-                <div id="mt5TabPane-positions" class="mt5-tab-pane">
-                  <div class="table-container">
-                    <table class="data-table">
-                      <thead>
-                        <tr>
-                          <th>Ticket</th>
-                          <th>Symbol</th>
-                          <th>Type</th>
-                          <th>Lots</th>
-                          <th>Open Price</th>
-                          <th>Current</th>
-                          <th>SL</th>
-                          <th>TP</th>
-                          <th>Open Time</th>
-                          <th>Profit (<span class="currency-sym">$</span>)</th>
-                        </tr>
-                      </thead>
-                      <tbody id="mt5PositionsTableBody"></tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div id="mt5TabPane-history" class="mt5-tab-pane">
-                  <div class="table-container">
-                    <table class="data-table">
-                      <thead>
-                        <tr>
-                          <th>Ticket</th>
-                          <th>Symbol</th>
-                          <th>Type</th>
-                          <th>Lots</th>
-                          <th>Open Price</th>
-                          <th>Close Price</th>
-                          <th>Close Time</th>
-                          <th>Comm</th>
-                          <th>Net Profit (<span class="currency-sym">$</span>)</th>
-                        </tr>
-                      </thead>
-                      <tbody id="mt5HistoryTableBody"></tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div id="mt5TabPane-orders" class="mt5-tab-pane">
-                  <div class="table-container">
-                    <table class="data-table">
-                      <thead>
-                        <tr>
-                          <th>Order Ticket</th>
-                          <th>Symbol</th>
-                          <th>Type</th>
-                          <th>Lots</th>
-                          <th>Trigger Price</th>
-                          <th>Market Price</th>
-                          <th>State</th>
-                        </tr>
-                      </thead>
-                      <tbody id="mt5OrdersTableBody"></tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div id="mt5TabPane-deals" class="mt5-tab-pane">
-                  <div class="table-container">
-                    <table class="data-table">
-                      <thead>
-                        <tr>
-                          <th>Deal ID</th>
-                          <th>Order</th>
-                          <th>Symbol</th>
-                          <th>Type</th>
-                          <th>Direction</th>
-                          <th>Volume</th>
-                          <th>Execution Price</th>
-                          <th>Realized P&amp;L (<span class="currency-sym">$</span>)</th>
-                        </tr>
-                      </thead>
-                      <tbody id="mt5DealsTableBody"></tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div id="mt5TabPane-sync" class="mt5-tab-pane"></div>
-              </div>
-            </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status">candlebook-rho.vercel.app</span>
+            <span class="gateway-card-cta">Open Candlebook &#8599;</span>
           </div>
-        </section>
+        </button>
+      </div>
+    </div>
 
-        <!-- ==================== VIEW 6: PLAYBOOKS & NOTES WORKSTATION ==================== -->
-        <section class="view-section" id="view-strategies">
-          <div class="analytics-page-header">
-            <div>
-              <div class="workstation-kicker">SYSTEMATIC EXECUTION PLAYBOOKS</div>
-              <h2 class="analytics-main-title">Strategy Playbooks &amp; Session Notes</h2>
-              <p class="analytics-main-subtitle">Document your institutional setups, pre-trade execution checklist, and daily session post-mortems.</p>
-            </div>
-            <div class="analytics-header-badges">
-              <button class="btn-upload-csv" onclick="if (typeof App !== 'undefined') App.openAddTradeModal()">+ Log Strategy Trade</button>
-            </div>
-          </div>
+    <footer class="gateway-footer">
+      <span>TradeSync Labs</span> &bull;
+      <a href="/privacy-policy">Privacy Policy</a> &bull;
+      <a href="/terms-of-service">Terms of Service</a>
+    </footer>
+  </section>
 
-          <!-- Active Strategy Playbooks Grid -->
-          <div class="section-card">
-            <div class="section-header">
-              <div>
-                <div class="section-title">ACTIVE STRATEGY PLAYBOOKS</div>
-                <div class="section-subtitle">Performance attribution across tagged systematic setups</div>
-              </div>
-            </div>
-            <div class="section-body">
-              <div class="kpi-grid strategies-kpi-grid" id="strategiesListContainer"></div>
-            </div>
-          </div>
-
-          <!-- Split Grid: Pre-Trade Execution Checklist + Trader Session Journal -->
-          <div class="bottom-split-grid">
-            <div class="section-card">
-              <div class="section-header">
-                <div>
-                  <div class="section-title">EXECUTION RULES &amp; RISK CHECKLIST</div>
-                  <div class="section-subtitle">Verify mandatory setup criteria before entering market risk</div>
-                </div>
-              </div>
-              <div class="section-body" id="rulesListContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
-            </div>
-
-            <div class="section-card">
-              <div class="section-header">
-                <div>
-                  <div class="section-title">TRADER SESSION JOURNAL</div>
-                  <div class="section-subtitle">Auto-saved local session reflections, macro bias &amp; post-trade review</div>
-                </div>
-                <span class="analytics-tag">AUTO-SAVED</span>
-              </div>
-              <div class="section-body">
-                <textarea id="notebookTextarea" class="notebook-textarea" placeholder="Write your daily market structure observations, NY/London session bias, psychological state, and execution lessons here..."></textarea>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== VIEW: TRADING REPORT STATEMENT ==================== -->
+        <!-- ==================== REPORTS VIEW ==================== -->
         <section class="view-section" id="view-reports">
           <!-- Top Controls Bar -->
           <div class="report-controls-banner">
@@ -2104,7 +2004,7 @@
             <div class="rep-sheet-header">
               <div class="rep-header-top">
                 <div class="rep-brand-box">
-                  <div class="rep-brand-title">TRADEFOURGE</div>
+                  <div class="rep-brand-title">TRADESYNC</div>
                   <div class="rep-brand-sub">TRADING JOURNAL</div>
                 </div>
                 <div class="rep-instrument-badge-box">
@@ -2388,6 +2288,87 @@
           </div>
         </section>
 
+  <!-- ==================== 2-CARD GATEWAY HUB (POST-LOGIN) ==================== -->
+  <section id="gatewayHubView" class="gateway-hub-view" aria-label="TradeSync Labs Workspace Gateway" aria-hidden="true">
+    <div class="gateway-bg-glow" aria-hidden="true"></div>
+
+    <header class="gateway-topbar">
+      <div class="gateway-studio-brand">
+        <img src="assets/icons/logo.png" alt="TradeSync Labs logo" width="28" height="28">
+        <span>TradeSync Labs</span>
+        <span class="gateway-studio-tag">Workspace Hub</span>
+      </div>
+      <div class="gateway-user-bar">
+        <div class="gateway-user-pill">
+          <img id="gatewayUserAvatar" class="gateway-user-avatar" alt="Google Profile" hidden>
+          <span id="gatewayUserInitials" class="gateway-user-initials">U</span>
+          <span id="gatewayUserEmail" class="gateway-user-email">Signed in</span>
+        </div>
+        <button type="button" class="gateway-signout-btn" id="btnGatewaySignOut">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="gateway-center">
+      <div class="gateway-hero">
+        <h1 class="gateway-hero-title" id="gatewayWelcomeTitle">Welcome back</h1>
+        <p class="gateway-hero-sub">Select an app to launch from your TradeSync Labs account.</p>
+      </div>
+
+      <div class="gateway-cards-grid">
+        <!-- Card 1: TradeSync -->
+        <button type="button" class="gateway-app-card tradesync" id="btnLaunchTradeSync">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon tradesync">
+                <img src="assets/icons/logo.png" alt="TradeSync logo" width="42" height="42">
+              </div>
+              <span class="gateway-card-badge tradesync">Terminal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">TradeSync</h2>
+              <p class="gateway-card-desc">Analytics, Trade Log, Reports &amp; Performance Telemetry</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status" id="gatewayTradeCountPill">Ready</span>
+            <span class="gateway-card-cta">Open TradeSync &rarr;</span>
+          </div>
+        </button>
+
+        <!-- Card 2: Candlebook -->
+        <button type="button" class="gateway-app-card candlebook" id="btnLaunchCandlebook">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon candlebook" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  <line x1="12" y1="7" x2="12" y2="13"></line>
+                  <line x1="9" y1="10" x2="15" y2="10"></line>
+                </svg>
+              </div>
+              <span class="gateway-card-badge candlebook">Journal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">Candlebook</h2>
+              <p class="gateway-card-desc">Quiet pages for deliberate reflection &amp; daily trading journal</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status">candlebook-rho.vercel.app</span>
+            <span class="gateway-card-cta">Open Candlebook &#8599;</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <footer class="gateway-footer">
+      <span>TradeSync Labs</span> &bull;
+      <a href="/privacy-policy">Privacy Policy</a> &bull;
+      <a href="/terms-of-service">Terms of Service</a>
+    </footer>
+  </section>
+
         <section class="view-section" id="view-insights">
           <div class="kpi-grid insights-kpi-grid">
             <div class="kpi-card">
@@ -2414,6 +2395,87 @@
           </div>
         </section>
 
+  <!-- ==================== 2-CARD GATEWAY HUB (POST-LOGIN) ==================== -->
+  <section id="gatewayHubView" class="gateway-hub-view" aria-label="TradeSync Labs Workspace Gateway" aria-hidden="true">
+    <div class="gateway-bg-glow" aria-hidden="true"></div>
+
+    <header class="gateway-topbar">
+      <div class="gateway-studio-brand">
+        <img src="assets/icons/logo.png" alt="TradeSync Labs logo" width="28" height="28">
+        <span>TradeSync Labs</span>
+        <span class="gateway-studio-tag">Workspace Hub</span>
+      </div>
+      <div class="gateway-user-bar">
+        <div class="gateway-user-pill">
+          <img id="gatewayUserAvatar" class="gateway-user-avatar" alt="Google Profile" hidden>
+          <span id="gatewayUserInitials" class="gateway-user-initials">U</span>
+          <span id="gatewayUserEmail" class="gateway-user-email">Signed in</span>
+        </div>
+        <button type="button" class="gateway-signout-btn" id="btnGatewaySignOut">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="gateway-center">
+      <div class="gateway-hero">
+        <h1 class="gateway-hero-title" id="gatewayWelcomeTitle">Welcome back</h1>
+        <p class="gateway-hero-sub">Select an app to launch from your TradeSync Labs account.</p>
+      </div>
+
+      <div class="gateway-cards-grid">
+        <!-- Card 1: TradeSync -->
+        <button type="button" class="gateway-app-card tradesync" id="btnLaunchTradeSync">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon tradesync">
+                <img src="assets/icons/logo.png" alt="TradeSync logo" width="42" height="42">
+              </div>
+              <span class="gateway-card-badge tradesync">Terminal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">TradeSync</h2>
+              <p class="gateway-card-desc">Analytics, Trade Log, Reports &amp; Performance Telemetry</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status" id="gatewayTradeCountPill">Ready</span>
+            <span class="gateway-card-cta">Open TradeSync &rarr;</span>
+          </div>
+        </button>
+
+        <!-- Card 2: Candlebook -->
+        <button type="button" class="gateway-app-card candlebook" id="btnLaunchCandlebook">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon candlebook" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  <line x1="12" y1="7" x2="12" y2="13"></line>
+                  <line x1="9" y1="10" x2="15" y2="10"></line>
+                </svg>
+              </div>
+              <span class="gateway-card-badge candlebook">Journal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">Candlebook</h2>
+              <p class="gateway-card-desc">Quiet pages for deliberate reflection &amp; daily trading journal</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status">candlebook-rho.vercel.app</span>
+            <span class="gateway-card-cta">Open Candlebook &#8599;</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <footer class="gateway-footer">
+      <span>TradeSync Labs</span> &bull;
+      <a href="/privacy-policy">Privacy Policy</a> &bull;
+      <a href="/terms-of-service">Terms of Service</a>
+    </footer>
+  </section>
+
         <section class="view-section" id="view-notebook">
           <div class="section-card">
             <div class="section-header">
@@ -2426,13 +2488,94 @@
           </div>
         </section>
 
+  <!-- ==================== 2-CARD GATEWAY HUB (POST-LOGIN) ==================== -->
+  <section id="gatewayHubView" class="gateway-hub-view" aria-label="TradeSync Labs Workspace Gateway" aria-hidden="true">
+    <div class="gateway-bg-glow" aria-hidden="true"></div>
+
+    <header class="gateway-topbar">
+      <div class="gateway-studio-brand">
+        <img src="assets/icons/logo.png" alt="TradeSync Labs logo" width="28" height="28">
+        <span>TradeSync Labs</span>
+        <span class="gateway-studio-tag">Workspace Hub</span>
+      </div>
+      <div class="gateway-user-bar">
+        <div class="gateway-user-pill">
+          <img id="gatewayUserAvatar" class="gateway-user-avatar" alt="Google Profile" hidden>
+          <span id="gatewayUserInitials" class="gateway-user-initials">U</span>
+          <span id="gatewayUserEmail" class="gateway-user-email">Signed in</span>
+        </div>
+        <button type="button" class="gateway-signout-btn" id="btnGatewaySignOut">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="gateway-center">
+      <div class="gateway-hero">
+        <h1 class="gateway-hero-title" id="gatewayWelcomeTitle">Welcome back</h1>
+        <p class="gateway-hero-sub">Select an app to launch from your TradeSync Labs account.</p>
+      </div>
+
+      <div class="gateway-cards-grid">
+        <!-- Card 1: TradeSync -->
+        <button type="button" class="gateway-app-card tradesync" id="btnLaunchTradeSync">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon tradesync">
+                <img src="assets/icons/logo.png" alt="TradeSync logo" width="42" height="42">
+              </div>
+              <span class="gateway-card-badge tradesync">Terminal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">TradeSync</h2>
+              <p class="gateway-card-desc">Analytics, Trade Log, Reports &amp; Performance Telemetry</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status" id="gatewayTradeCountPill">Ready</span>
+            <span class="gateway-card-cta">Open TradeSync &rarr;</span>
+          </div>
+        </button>
+
+        <!-- Card 2: Candlebook -->
+        <button type="button" class="gateway-app-card candlebook" id="btnLaunchCandlebook">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon candlebook" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  <line x1="12" y1="7" x2="12" y2="13"></line>
+                  <line x1="9" y1="10" x2="15" y2="10"></line>
+                </svg>
+              </div>
+              <span class="gateway-card-badge candlebook">Journal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">Candlebook</h2>
+              <p class="gateway-card-desc">Quiet pages for deliberate reflection &amp; daily trading journal</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status">candlebook-rho.vercel.app</span>
+            <span class="gateway-card-cta">Open Candlebook &#8599;</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <footer class="gateway-footer">
+      <span>TradeSync Labs</span> &bull;
+      <a href="/privacy-policy">Privacy Policy</a> &bull;
+      <a href="/terms-of-service">Terms of Service</a>
+    </footer>
+  </section>
+
         <!-- ==================== VIEW 7: TERMINAL SETTINGS ==================== -->
         <section class="view-section" id="view-settings">
           <div class="analytics-page-header">
             <div>
               <div class="workstation-kicker">SYSTEM CONFIGURATION</div>
               <h2 class="analytics-main-title">Terminal Settings &amp; Data Control</h2>
-              <p class="analytics-main-subtitle">Configure base currency, account starting equity, AI co-pilot routing, and local storage ledger backups.</p>
+              <p class="analytics-main-subtitle">Configure base currency, account starting equity, Google Drive sync, and local storage ledger backups.</p>
             </div>
           </div>
 
@@ -2444,7 +2587,7 @@
                   <div class="section-title">APPEARANCE &amp; THEME</div>
                   <div class="section-subtitle">Select your workspace visual theme across charts, calendar heatmap, reports &amp; terminal surfaces</div>
                 </div>
-                <span class="appearance-active-pill" id="settingsActiveThemeLabel">Classic (Default)</span>
+                <span class="appearance-active-pill" id="settingsActiveThemeLabel">Obsidian (Default)</span>
               </div>
               <div class="section-body">
                 <div class="appearance-theme-grid" id="appearanceThemeGrid" role="radiogroup" aria-label="Workspace Color Theme">
@@ -2475,10 +2618,10 @@
                     </div>
                     <div class="appearance-theme-meta">
                       <div class="appearance-theme-title-row">
-                        <span class="appearance-theme-name">Classic</span>
+                        <span class="appearance-theme-name">Obsidian</span>
                         <span class="appearance-theme-check" aria-hidden="true">&#10003;</span>
                       </div>
-                      <div class="appearance-theme-desc">Original obsidian slate terminal surfaces with crisp institutional contrast.</div>
+                      <div class="appearance-theme-desc">Logo-matched deep matte obsidian canvas, charcoal-slate panels &amp; electric blue accents.</div>
                       <div class="appearance-theme-badge">Default Dark Terminal</div>
                     </div>
                   </button>
@@ -2552,6 +2695,41 @@
                       <div class="appearance-theme-badge">Clean Daylight Workspace</div>
                     </div>
                   </button>
+
+                  <!-- Theme 4: Teddy -->
+                  <button type="button" class="appearance-theme-card" data-theme-choice="teddy" role="radio" aria-checked="false">
+                    <div class="theme-preview-box teddy" aria-hidden="true">
+                      <div class="theme-preview-sidebar">
+                        <span class="theme-preview-nav-dot active"></span>
+                        <span class="theme-preview-nav-dot"></span>
+                        <span class="theme-preview-nav-dot"></span>
+                      </div>
+                      <div class="theme-preview-main">
+                        <div class="theme-preview-topbar">
+                          <span class="theme-preview-pill"></span>
+                          <span class="theme-preview-cta"></span>
+                        </div>
+                        <div class="theme-preview-cards">
+                          <div class="theme-preview-mini-card">
+                            <span class="theme-preview-line"></span>
+                            <span class="theme-preview-metric pos"></span>
+                          </div>
+                          <div class="theme-preview-mini-card">
+                            <span class="theme-preview-line"></span>
+                            <span class="theme-preview-metric neg"></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="appearance-theme-meta">
+                      <div class="appearance-theme-title-row">
+                        <span class="appearance-theme-name">Teddy</span>
+                        <span class="appearance-theme-check" aria-hidden="true">&#10003;</span>
+                      </div>
+                      <div class="appearance-theme-desc">Warm cream parchment, soft ivory cards &amp; cozy espresso tones.</div>
+                      <div class="appearance-theme-badge">Cozy Editorial Journal</div>
+                    </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -2586,38 +2764,6 @@
                   </div>
                   <div class="settings-action">
                     <button type="button" class="btn-upload-csv" onclick="App.openStartingCapitalModal()">Configure Balance</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Block 2: Fourge AI Co-Pilot Routing -->
-            <div class="section-card">
-              <div class="section-header">
-                <div>
-                  <div class="section-title">FOURGE AI ENGINE ROUTING</div>
-                  <div class="section-subtitle">Cloud Gemini API vs Local Deterministic Quantitative Engine</div>
-                </div>
-              </div>
-              <div class="section-body settings-card-body">
-                <div class="settings-row">
-                  <div>
-                    <div class="settings-label">AI Execution Mode</div>
-                    <div class="settings-desc">Toggle between Online Gemini Cloud and zero-latency Offline Local Engine</div>
-                  </div>
-                  <div class="settings-action">
-                    <button type="button" class="btn-secondary" onclick="StrategyBotManager.toggleAiMode()">Toggle AI Mode</button>
-                  </div>
-                </div>
-
-                <div class="settings-row">
-                  <div>
-                    <div class="settings-label">Conversation Memory</div>
-                    <div class="settings-desc">Export or clear your local Fourge AI analytical chat transcript</div>
-                  </div>
-                  <div class="settings-action">
-                    <button type="button" class="btn-secondary" onclick="StrategyBotManager.exportChat()">Export Chat</button>
-                    <button type="button" class="btn-secondary" onclick="StrategyBotManager.clearChat()">Reset Chat</button>
                   </div>
                 </div>
               </div>
@@ -2745,7 +2891,7 @@
                 <a href="/privacy-policy" class="settings-row settings-link-row" id="settingsLinkPrivacyPolicy">
                   <div>
                     <div class="settings-label">Privacy Policy</div>
-                    <div class="settings-desc">Review how TradeFourge handles Google Sign-In, <code>drive.file</code> Google Drive sync, Fourge AI, and browser storage</div>
+                    <div class="settings-desc">Review how TradeSync handles Google Sign-In, <code>drive.file</code> Google Drive sync, and browser storage</div>
                   </div>
                   <div class="settings-action">
                     <span class="btn-secondary settings-link-cta">
@@ -2775,6 +2921,87 @@
             </div>
           </div>
         </section>
+
+  <!-- ==================== 2-CARD GATEWAY HUB (POST-LOGIN) ==================== -->
+  <section id="gatewayHubView" class="gateway-hub-view" aria-label="TradeSync Labs Workspace Gateway" aria-hidden="true">
+    <div class="gateway-bg-glow" aria-hidden="true"></div>
+
+    <header class="gateway-topbar">
+      <div class="gateway-studio-brand">
+        <img src="assets/icons/logo.png" alt="TradeSync Labs logo" width="28" height="28">
+        <span>TradeSync Labs</span>
+        <span class="gateway-studio-tag">Workspace Hub</span>
+      </div>
+      <div class="gateway-user-bar">
+        <div class="gateway-user-pill">
+          <img id="gatewayUserAvatar" class="gateway-user-avatar" alt="Google Profile" hidden>
+          <span id="gatewayUserInitials" class="gateway-user-initials">U</span>
+          <span id="gatewayUserEmail" class="gateway-user-email">Signed in</span>
+        </div>
+        <button type="button" class="gateway-signout-btn" id="btnGatewaySignOut">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="gateway-center">
+      <div class="gateway-hero">
+        <h1 class="gateway-hero-title" id="gatewayWelcomeTitle">Welcome back</h1>
+        <p class="gateway-hero-sub">Select an app to launch from your TradeSync Labs account.</p>
+      </div>
+
+      <div class="gateway-cards-grid">
+        <!-- Card 1: TradeSync -->
+        <button type="button" class="gateway-app-card tradesync" id="btnLaunchTradeSync">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon tradesync">
+                <img src="assets/icons/logo.png" alt="TradeSync logo" width="42" height="42">
+              </div>
+              <span class="gateway-card-badge tradesync">Terminal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">TradeSync</h2>
+              <p class="gateway-card-desc">Analytics, Trade Log, Reports &amp; Performance Telemetry</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status" id="gatewayTradeCountPill">Ready</span>
+            <span class="gateway-card-cta">Open TradeSync &rarr;</span>
+          </div>
+        </button>
+
+        <!-- Card 2: Candlebook -->
+        <button type="button" class="gateway-app-card candlebook" id="btnLaunchCandlebook">
+          <div>
+            <div class="gateway-card-top">
+              <div class="gateway-card-icon candlebook" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  <line x1="12" y1="7" x2="12" y2="13"></line>
+                  <line x1="9" y1="10" x2="15" y2="10"></line>
+                </svg>
+              </div>
+              <span class="gateway-card-badge candlebook">Journal</span>
+            </div>
+            <div style="margin-top: 18px;">
+              <h2 class="gateway-card-title">Candlebook</h2>
+              <p class="gateway-card-desc">Quiet pages for deliberate reflection &amp; daily trading journal</p>
+            </div>
+          </div>
+          <div class="gateway-card-footer">
+            <span class="gateway-card-status">candlebook-rho.vercel.app</span>
+            <span class="gateway-card-cta">Open Candlebook &#8599;</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <footer class="gateway-footer">
+      <span>TradeSync Labs</span> &bull;
+      <a href="/privacy-policy">Privacy Policy</a> &bull;
+      <a href="/terms-of-service">Terms of Service</a>
+    </footer>
+  </section>
 
       </div>
 
@@ -2816,12 +3043,6 @@
             <line x1="16" y1="17" x2="8" y2="17"></line>
           </svg>
           <span>Reports</span>
-        </button>
-        <button type="button" class="mobile-nav-item" data-view="strategy-bot">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path>
-          </svg>
-          <span>Fourge AI</span>
         </button>
       </nav>
     </main>
@@ -2982,7 +3203,7 @@
       </div>
       <div class="modal-body">
         <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">
-          Choose which broker format matches your uploaded CSV file so TradeFourge can map all columns accurately:
+          Choose which broker format matches your uploaded CSV file so TradeSync can map all columns accurately:
         </p>
         <div class="csv-import-mode-box">
           <label class="import-mode-option selected" id="brokerOptExnessCard">
@@ -3154,38 +3375,6 @@
     </div>
   </div>
 
-  <!-- 6. PWA Install App Modal -->
-  <div class="modal-overlay" id="installModal">
-    <div class="modal-card" style="max-width: 440px;">
-      <div class="modal-header">
-        <div class="modal-title">INSTALL TRADEFOURGE TERMINAL</div>
-        <button class="modal-close" id="installModalCloseBtn">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px;">
-          <div class="logo-icon" style="width: 48px; height: 48px; flex-shrink: 0;">
-            <img src="assets/icons/logo.png" alt="TradeFourge logo" class="logo-icon-img" width="48" height="48">
-          </div>
-          <div>
-            <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-main); margin-bottom: 3px;">TradeFourge Desktop &amp; Mobile App</h4>
-            <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">Launch directly from your home screen or dock with full-screen institutional layout and offline access.</p>
-          </div>
-        </div>
-
-        <div id="installNativeAction" style="display: none; margin-bottom: 16px;">
-          <button type="button" class="btn-primary" id="btnTriggerPrompt" style="width: 100%; padding: 11px; font-size: 0.9rem;">
-            Install TradeFourge Now
-          </button>
-        </div>
-
-        <div id="installInstructions" class="install-instructions-box"></div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-secondary" id="installModalCancelBtn">Got it</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 7. Cloud Data Migration & Source Selection Modal -->
   <div class="modal-overlay" id="cloudMigrationModal">
     <div class="modal-card" style="max-width: 580px;">
@@ -3263,9 +3452,6 @@
   <script src="js/analytics.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/calendar.js"></script>
-  <script src="js/offline-strategy-engine.js"></script>
-  <script src="js/strategy-bot.js"></script>
-  <script src="js/mt5.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /**
  * TradeFourge - Global Theme Manager
- * Supports three persistent themes: 'classic' (default), 'midnight', and 'light'.
+ * Supports four persistent themes: 'classic' (Obsidian default), 'midnight', 'light', and 'teddy'.
  * Early pre-paint initialization happens in <head> via localStorage['tradefourge_theme']
  * to avoid any flash of unstyled or mismatched content.
  */
@@ -9,14 +9,15 @@ const ThemeManager = {
   STORAGE_KEY: 'tradefourge_theme',
   SETTINGS_KEY: 'tradefourge_settings',
   DEFAULT_THEME: 'classic',
-  THEME_ORDER: ['classic', 'midnight', 'light'],
+  THEME_ORDER: ['classic', 'midnight', 'light', 'teddy'],
+  THEME_ALIASES: { candlebook: 'teddy' },
 
   THEMES: {
     classic: {
       id: 'classic',
-      name: 'Classic',
-      tagline: 'Original Obsidian & Slate',
-      metaColor: '#141D21',
+      name: 'Obsidian',
+      tagline: 'Logo-Matched Matte Obsidian',
+      metaColor: '#0B0E14',
       colorScheme: 'dark'
     },
     midnight: {
@@ -31,6 +32,13 @@ const ThemeManager = {
       name: 'Light',
       tagline: 'Crisp Daylight Terminal',
       metaColor: '#F1F5F9',
+      colorScheme: 'light'
+    },
+    teddy: {
+      id: 'teddy',
+      name: 'Teddy',
+      tagline: 'Toasted Latte, Caramel & Espresso',
+      metaColor: '#E6D5C1',
       colorScheme: 'light'
     }
   },
@@ -50,14 +58,19 @@ const ThemeManager = {
     return null;
   },
 
+  _resolveAlias(theme) {
+    if (typeof theme !== 'string') return '';
+    const cleaned = theme.trim().toLowerCase();
+    return (this.THEME_ALIASES && this.THEME_ALIASES[cleaned]) || cleaned;
+  },
+
   isValidTheme(theme) {
     return typeof theme === 'string' && Object.prototype.hasOwnProperty.call(this.THEMES, theme);
   },
 
   normalizeTheme(theme) {
-    if (typeof theme !== 'string') return this.DEFAULT_THEME;
-    const cleaned = theme.trim().toLowerCase();
-    return this.isValidTheme(cleaned) ? cleaned : this.DEFAULT_THEME;
+    const mapped = this._resolveAlias(theme);
+    return this.isValidTheme(mapped) ? mapped : this.DEFAULT_THEME;
   },
 
   hasStoredThemePreference() {
@@ -65,13 +78,13 @@ const ThemeManager = {
     if (!storage) return false;
     try {
       const direct = storage.getItem(this.STORAGE_KEY) || storage.getItem('tradeforge_theme');
-      if (direct && this.isValidTheme(direct.trim().toLowerCase())) {
+      if (direct && this.isValidTheme(this._resolveAlias(direct))) {
         return true;
       }
       const rawSettings = storage.getItem(this.SETTINGS_KEY) || storage.getItem('tradeforge_settings');
       if (rawSettings) {
         const parsed = JSON.parse(rawSettings);
-        if (parsed && parsed.theme && this.isValidTheme(String(parsed.theme).trim().toLowerCase())) {
+        if (parsed && parsed.theme && this.isValidTheme(this._resolveAlias(String(parsed.theme)))) {
           return true;
         }
       }
@@ -87,19 +100,19 @@ const ThemeManager = {
 
     try {
       const direct = storage.getItem(this.STORAGE_KEY) || storage.getItem('tradeforge_theme');
-      if (direct && this.isValidTheme(direct.trim().toLowerCase())) {
+      if (direct && this.isValidTheme(this._resolveAlias(direct))) {
         return this.normalizeTheme(direct);
       }
 
       const rawSettings = storage.getItem(this.SETTINGS_KEY) || storage.getItem('tradeforge_settings');
       if (rawSettings) {
         const parsed = JSON.parse(rawSettings);
-        if (parsed && parsed.theme && this.isValidTheme(String(parsed.theme).trim().toLowerCase())) {
+        if (parsed && parsed.theme && this.isValidTheme(this._resolveAlias(String(parsed.theme)))) {
           return this.normalizeTheme(parsed.theme);
         }
       }
     } catch (e) {
-      // Ignore malformed JSON and fall back cleanly to Classic
+      // Ignore malformed JSON and fall back cleanly to Obsidian default
     }
 
     return this.DEFAULT_THEME;

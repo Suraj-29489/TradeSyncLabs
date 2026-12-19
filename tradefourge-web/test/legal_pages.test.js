@@ -79,15 +79,15 @@ async function runTests() {
 
     // Standalone independence + SEO metadata checks
     [
-      { name: 'Privacy Policy', html: pp, canonical: 'https://tradefourge.vercel.app/privacy-policy', title: 'Privacy Policy — TradeFourge' },
-      { name: 'Terms of Service', html: tos, canonical: 'https://tradefourge.vercel.app/terms-of-service', title: 'Terms of Service — TradeFourge' }
+      { name: 'Privacy Policy', html: pp, canonical: 'https://tradefourge.vercel.app/privacy-policy', title: 'Privacy Policy — TradeSync Labs' },
+      { name: 'Terms of Service', html: tos, canonical: 'https://tradefourge.vercel.app/terms-of-service', title: 'Terms of Service — TradeSync Labs' }
     ].forEach((doc) => {
       assert.ok(doc.html.includes(`<title>${doc.title}</title>`), `${doc.name} title check`);
       assert.ok(doc.html.includes(`rel="canonical" href="${doc.canonical}"`), `${doc.name} canonical link check`);
       assert.ok(doc.html.includes('meta name="description"'), `${doc.name} meta description required`);
       assert.ok(doc.html.includes('property="og:title"'), `${doc.name} Open Graph metadata required`);
       assert.ok(doc.html.includes('Last Updated'), `${doc.name} Last Updated label required`);
-      assert.ok(doc.html.includes('Return to TradeFourge'), `${doc.name} visible return link required`);
+      assert.ok(doc.html.includes('Return to TradeSync Labs'), `${doc.name} visible return link required`);
       assert.ok(doc.html.includes('href="/"'), `${doc.name} link back to / required`);
       assert.ok(doc.html.includes("localStorage.getItem('tradefourge_theme')"), `${doc.name} pre-paint theme support required`);
       assert.ok(doc.html.includes('data-legal-theme="classic"') && doc.html.includes('data-legal-theme="midnight"') && doc.html.includes('data-legal-theme="light"'), `${doc.name} must support switching all 3 themes`);
@@ -146,7 +146,7 @@ async function runTests() {
       'AS IS',
       'AS AVAILABLE',
       'drive.file',
-      'Fourge AI',
+      'TradeSync AI',
       '[SUPPORT_EMAIL]',
       '[OPERATOR_NAME]',
       '[GOVERNING_JURISDICTION]'

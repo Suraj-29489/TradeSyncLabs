@@ -7,60 +7,60 @@
 :root,
 [data-theme="classic"] {
   color-scheme: dark;
-  --bg-lowest: #141D21;
-  --bg-app: #141D21;
-  --bg-sidebar: #141D21;
-  --bg-surface: #141D21;
-  --bg-card: #172227;
-  --bg-card-hover: #1E282F;
-  --bg-elevated: #222D35;
-  --bg-highest: #273138;
+  --bg-lowest: #0B0E14;
+  --bg-app: #0B0E14;
+  --bg-sidebar: #131922;
+  --bg-surface: #131922;
+  --bg-card: #131922;
+  --bg-card-hover: #1A2332;
+  --bg-elevated: #1A2332;
+  --bg-highest: #1F2937;
   --app-bg-gradient: none;
   --card-bg-gradient: none;
-  --card-shadow: none;
+  --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.36);
 
-  --logo-bg: #0D111D;
-  --logo-border: #1E2638;
-  --logo-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  --brand-text: #FFFFFF;
-  --brand-accent: #818CF8;
+  --logo-bg: #0B0E14;
+  --logo-border: #1F2937;
+  --logo-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --brand-text: #F8FAFC;
+  --brand-accent: #60A5FA;
 
-  --border-color: #283034;
-  --border-subtle: #1F262A;
-  --border-strong: #38464F;
+  --border-color: #1F2937;
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-strong: #334155;
 
-  --text-main: #E6ECEF;
-  --text-muted: #9BA6AD;
-  --text-dim: #6E7B82;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --text-dim: #64748B;
 
   --accent-primary: #3B82F6;
   --accent-primary-dim: #2563EB;
-  --accent-secondary: #87AEFA;
-  --accent-indigo: #6366F1;
-  --accent-indigo-bg: rgba(59, 130, 246, 0.12);
+  --accent-secondary: #60A5FA;
+  --accent-indigo: #3B82F6;
+  --accent-indigo-bg: rgba(59, 130, 246, 0.14);
 
-  --btn-primary-bg: #222D35;
+  --btn-primary-bg: #3B82F6;
   --btn-primary-bg-image: none;
-  --btn-primary-hover: #2B3943;
-  --btn-primary-border: #38464F;
-  --btn-primary-text: #F0F4F7;
+  --btn-primary-hover: #2563EB;
+  --btn-primary-border: #3B82F6;
+  --btn-primary-text: #F8FAFC;
 
-  --btn-subtle-bg: #141D21;
-  --btn-subtle-hover: #1E282F;
-  --btn-subtle-border: #283034;
-  --btn-subtle-text: #C5CFD6;
+  --btn-subtle-bg: #131922;
+  --btn-subtle-hover: #1A2332;
+  --btn-subtle-border: #1F2937;
+  --btn-subtle-text: #CBD5E1;
 
-  --profit: #4CAF78;
-  --profit-bg: #123526;
-  --profit-border: #24563D;
+  --profit: #10B981;
+  --profit-bg: rgba(16, 185, 129, 0.12);
+  --profit-border: rgba(16, 185, 129, 0.34);
 
   --warning: #F59E0B;
-  --warning-bg: rgba(245, 158, 11, 0.10);
+  --warning-bg: rgba(245, 158, 11, 0.12);
   --warning-border: rgba(245, 158, 11, 0.35);
 
-  --loss: #E4777F;
-  --loss-bg: #3A1D25;
-  --loss-border: #63313A;
+  --loss: #F43F5E;
+  --loss-bg: rgba(244, 63, 94, 0.12);
+  --loss-border: rgba(244, 63, 94, 0.34);
 
   --font-display: 'Space Grotesk', sans-serif;
   --font-sans: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -186,6 +186,64 @@
   --loss-border: #FCA5A5;
 }
 
+[data-theme="teddy"] {
+  color-scheme: light;
+  --bg-lowest: #DECBB4;
+  --bg-app: #E6D5C1;
+  --bg-sidebar: #D7C1A6;
+  --bg-surface: #EFE3D2;
+  --bg-card: #EFE3D2;
+  --bg-card-hover: #E5D4BE;
+  --bg-elevated: #F5ECE1;
+  --bg-highest: #CFB697;
+  --app-bg-gradient: none;
+  --card-bg-gradient: none;
+  --card-shadow: 0 2px 10px rgba(43, 27, 18, 0.09), 0 1px 2px rgba(43, 27, 18, 0.06);
+
+  --logo-bg: #D7C1A6;
+  --logo-border: #BFA587;
+  --logo-shadow: 0 2px 6px rgba(43, 27, 18, 0.14);
+  --brand-text: #2B1B12;
+  --brand-accent: #4A3222;
+
+  --border-color: #BFA587;
+  --border-subtle: #D5C0A6;
+  --border-strong: #A68868;
+
+  --text-main: #2B1B12;
+  --text-muted: #6B503E;
+  --text-dim: #7F634F;
+
+  --accent-primary: #4A3222;
+  --accent-primary-dim: #3E281B;
+  --accent-secondary: #4A3222;
+  --accent-indigo: #4A3222;
+  --accent-indigo-bg: #D7C1A6;
+
+  --btn-primary-bg: #4A3222;
+  --btn-primary-bg-image: none;
+  --btn-primary-hover: #3E281B;
+  --btn-primary-border: #3E281B;
+  --btn-primary-text: #F5ECE1;
+
+  --btn-subtle-bg: #EFE3D2;
+  --btn-subtle-hover: #DFCCB3;
+  --btn-subtle-border: #BFA587;
+  --btn-subtle-text: #3E281B;
+
+  --profit: #1A6B40;
+  --profit-bg: rgba(26, 107, 64, 0.14);
+  --profit-border: rgba(26, 107, 64, 0.36);
+
+  --warning: #9C570A;
+  --warning-bg: rgba(156, 87, 10, 0.14);
+  --warning-border: rgba(156, 87, 10, 0.36);
+
+  --loss: #A63228;
+  --loss-bg: rgba(166, 50, 40, 0.14);
+  --loss-border: rgba(166, 50, 40, 0.36);
+}
+
 *,
 *::before,
 *::after {
@@ -303,10 +361,11 @@ code {
 
 .legal-brand-name {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--brand-text);
+  white-space: nowrap;
 }
 
 .legal-brand-accent {

@@ -8,208 +8,208 @@
   color-scheme: dark;
   --color-scheme: dark;
 
-  /* Surface Hierarchy - Unified #141D21 Slate-Charcoal Blocks */
-  --bg-lowest: #141D21;
-  --bg-app: #141D21;
-  --bg-sidebar: #141D21;
-  --bg-surface: #141D21;
-  --bg-card: #141D21;
-  --bg-card-hover: #1E282F;
-  --bg-hover: #1E282F;
-  --bg-nav-selected: #273138;
-  --bg-card-alt: #141D21;
-  --bg-elevated: #222D35;
-  --bg-highest: #273138;
-  --bg-input: #141D21;
+  /* Surface Hierarchy - Obsidian Logo-Matched Palette (#0B0E14 / #131922) */
+  --bg-lowest: #0B0E14;
+  --bg-app: #0B0E14;
+  --bg-sidebar: #131922;
+  --bg-surface: #131922;
+  --bg-card: #131922;
+  --bg-card-hover: #1A2332;
+  --bg-hover: #1A2332;
+  --bg-nav-selected: rgba(59, 130, 246, 0.14);
+  --bg-card-alt: #10161F;
+  --bg-elevated: #1A2332;
+  --bg-highest: #1F2937;
+  --bg-input: #0F141C;
 
-  /* Ambient & Surface Elevation Controls (Flat for Classic) */
+  /* Ambient & Surface Elevation Controls */
   --app-bg-gradient: none;
   --card-bg-gradient: none;
-  --card-shadow: none;
-  --card-inner-highlight: none;
-  --kpi-hover-shadow: none;
+  --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.36);
+  --card-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --kpi-hover-shadow: 0 6px 20px rgba(0, 0, 0, 0.48);
 
-  /* Subtle Button Palette (Matched to Classic Screenshot) */
-  --btn-primary-bg: #222D35;
+  /* Electric Blue Primary CTAs */
+  --btn-primary-bg: #3B82F6;
   --btn-primary-bg-image: none;
-  --btn-primary-hover: #2B3943;
-  --btn-primary-border: #2E3B44;
-  --btn-primary-text: #F0F4F7;
-  --btn-primary-shadow: none;
-  --btn-primary-hover-shadow: none;
+  --btn-primary-hover: #2563EB;
+  --btn-primary-border: #3B82F6;
+  --btn-primary-text: #F8FAFC;
+  --btn-primary-shadow: 0 2px 8px rgba(59, 130, 246, 0.28);
+  --btn-primary-hover-shadow: 0 4px 14px rgba(59, 130, 246, 0.38);
 
-  --btn-subtle-bg: #141D21;
-  --btn-subtle-hover: #1E282F;
-  --btn-subtle-border: #283034;
-  --btn-subtle-border-hover: #3B4952;
-  --btn-subtle-text: #C5CFD6;
-  --btn-subtle-hover-text: #F0F4F7;
+  --btn-subtle-bg: #131922;
+  --btn-subtle-hover: #1A2332;
+  --btn-subtle-border: #1F2937;
+  --btn-subtle-border-hover: #334155;
+  --btn-subtle-text: #CBD5E1;
+  --btn-subtle-hover-text: #F8FAFC;
 
   /* Brand & Header Identity */
-  --logo-bg: #0D111D;
-  --logo-border: #1E2638;
-  --logo-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  --brand-text: #FFFFFF;
-  --brand-accent: #818CF8;
-  --brand-version: #778296;
-  --nav-active-border: #55626C;
-  --nav-active-text: #F0F4F7;
+  --logo-bg: #0B0E14;
+  --logo-border: #1F2937;
+  --logo-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --brand-text: #F8FAFC;
+  --brand-accent: #60A5FA;
+  --brand-version: #94A3B8;
+  --nav-active-border: #3B82F6;
+  --nav-active-text: #F8FAFC;
 
   /* Brand Blue Logo Palette */
   --logo-blue: #3B82F6;
   --logo-blue-light: #60A5FA;
-  --logo-blue-bg: #152232;
+  --logo-blue-bg: #131D2E;
   --logo-blue-border: #3B82F6;
 
-  /* Crisp Structural Borders (1px Solid) */
-  --border-color: #283034;
-  --border-light: #283034;
-  --border-subtle: #1F262A;
-  --border-strong: #38464F;
-  --border-focus: #55626C;
-  --focus-ring: rgba(85, 98, 108, 0.25);
+  /* Cool Dark Slate Borders & Dividers */
+  --border-color: #1F2937;
+  --border-light: #1F2937;
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-strong: #334155;
+  --border-focus: #3B82F6;
+  --focus-ring: rgba(59, 130, 246, 0.28);
 
   /* Text Hierarchy */
-  --text-main: #E6ECEF;
-  --text-muted: #9BA6AD;
-  --text-dim: #6E7B82;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --text-dim: #64748B;
 
   /* Brand & Institutional Accents */
   --primary: #3B82F6;
   --accent-primary: #3B82F6;
   --accent-primary-dim: #2563EB;
-  --accent-primary-glow: #222D35;
-  --accent-on-primary: #F0F4F7;
+  --accent-primary-glow: rgba(59, 130, 246, 0.16);
+  --accent-on-primary: #F8FAFC;
 
   --accent-secondary: #94A3B8;
   --accent-indigo: #3B82F6;
-  --accent-indigo-bg: #141D21;
+  --accent-indigo-bg: rgba(59, 130, 246, 0.14);
 
-  /* Controlled Positive Performance Palette */
-  --profit: #4CAF78;
-  --color-profit: #4CAF78;
-  --profit-chart: #35B779;
-  --profit-text-soft: #4CAF78;
-  --profit-bg: #123526;
-  --profit-border: #24563D;
-  --profit-hover: #17432F;
+  /* Emerald Green Positive Performance Palette */
+  --profit: #10B981;
+  --color-profit: #10B981;
+  --profit-chart: #10B981;
+  --profit-text-soft: #34D399;
+  --profit-bg: rgba(16, 185, 129, 0.12);
+  --profit-border: rgba(16, 185, 129, 0.34);
+  --profit-hover: rgba(16, 185, 129, 0.20);
 
-  /* Controlled Negative Performance Palette */
-  --loss: #E4777F;
-  --color-loss: #E4777F;
-  --loss-chart: #E05260;
-  --loss-soft: #E4777F;
-  --loss-bg: #3A1D25;
-  --loss-border: #63313A;
-  --loss-hover: #4A252D;
+  /* Crisp Coral-Red Negative Performance Palette */
+  --loss: #F43F5E;
+  --color-loss: #F43F5E;
+  --loss-chart: #F43F5E;
+  --loss-soft: #FB7185;
+  --loss-bg: rgba(244, 63, 94, 0.12);
+  --loss-border: rgba(244, 63, 94, 0.34);
+  --loss-hover: rgba(244, 63, 94, 0.20);
 
-  --warning: #f59e0b;
-  --warning-bg: #141D21;
-  --neutral: #849588;
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --neutral: #94A3B8;
 
   /* Global Unified BUY / SELL Direction System */
-  --buy-color: #4CAF78;
-  --buy-bg: #123526;
-  --buy-border: #24563D;
+  --buy-color: #10B981;
+  --buy-bg: rgba(16, 185, 129, 0.12);
+  --buy-border: rgba(16, 185, 129, 0.34);
 
-  --sell-color: #E4777F;
-  --sell-bg: #3A1D25;
-  --sell-border: #63313A;
+  --sell-color: #F43F5E;
+  --sell-bg: rgba(244, 63, 94, 0.12);
+  --sell-border: rgba(244, 63, 94, 0.34);
 
   /* Backdrops, Overlays & Avatars */
-  --sidebar-backdrop: rgba(5, 7, 11, 0.78);
-  --modal-backdrop: rgba(5, 7, 12, 0.82);
-  --drag-overlay-bg: rgba(8, 10, 15, 0.92);
-  --avatar-bg: #1D3557;
-  --avatar-text: #E6ECEF;
+  --sidebar-backdrop: rgba(4, 6, 10, 0.80);
+  --modal-backdrop: rgba(4, 6, 10, 0.84);
+  --drag-overlay-bg: rgba(6, 8, 14, 0.94);
+  --avatar-bg: #1E293B;
+  --avatar-text: #F3F4F6;
 
   /* Google CTA Button */
-  --google-btn-bg: #222D35;
-  --google-btn-hover: #2B3943;
-  --google-btn-border: #2E3B44;
-  --google-btn-text: #F0F4F7;
+  --google-btn-bg: #1A2230;
+  --google-btn-hover: #243044;
+  --google-btn-border: rgba(148, 163, 184, 0.22);
+  --google-btn-text: #F3F4F6;
 
   /* Calendar Pills & Dynamic 5-Tier P&L Heatmap */
-  --cal-cell-meta: #B0BBC2;
-  --cal-days-pill-bg: rgba(99, 102, 241, 0.14);
-  --cal-days-pill-border: rgba(99, 102, 241, 0.35);
-  --cal-days-pill-color: #a5b4fc;
-  --cal-week-profit-bg: rgba(18, 53, 38, 0.4);
-  --cal-week-loss-bg: rgba(58, 29, 37, 0.4);
+  --cal-cell-meta: #9CA3AF;
+  --cal-days-pill-bg: rgba(59, 130, 246, 0.14);
+  --cal-days-pill-border: rgba(59, 130, 246, 0.35);
+  --cal-days-pill-color: #93C5FD;
+  --cal-week-profit-bg: rgba(16, 185, 129, 0.10);
+  --cal-week-loss-bg: rgba(239, 68, 68, 0.10);
 
-  --cal-profit-bg-1: rgba(53, 183, 121, 0.08);
-  --cal-profit-hover-1: rgba(53, 183, 121, 0.14);
-  --cal-profit-border-1: rgba(53, 183, 121, 0.24);
-  --cal-profit-text-1: #5FC78B;
+  --cal-profit-bg-1: rgba(16, 185, 129, 0.08);
+  --cal-profit-hover-1: rgba(16, 185, 129, 0.14);
+  --cal-profit-border-1: rgba(16, 185, 129, 0.22);
+  --cal-profit-text-1: #34D399;
 
-  --cal-profit-bg-2: rgba(53, 183, 121, 0.15);
-  --cal-profit-hover-2: rgba(53, 183, 121, 0.22);
-  --cal-profit-border-2: rgba(53, 183, 121, 0.36);
-  --cal-profit-text-2: #52C482;
+  --cal-profit-bg-2: rgba(16, 185, 129, 0.14);
+  --cal-profit-hover-2: rgba(16, 185, 129, 0.22);
+  --cal-profit-border-2: rgba(16, 185, 129, 0.34);
+  --cal-profit-text-2: #10B981;
 
-  --cal-profit-bg-3: #123526;
-  --cal-profit-hover-3: #17432F;
-  --cal-profit-border-3: #24563D;
-  --cal-profit-text-3: #4CAF78;
+  --cal-profit-bg-3: rgba(16, 185, 129, 0.22);
+  --cal-profit-hover-3: rgba(16, 185, 129, 0.30);
+  --cal-profit-border-3: rgba(16, 185, 129, 0.46);
+  --cal-profit-text-3: #34D399;
 
-  --cal-profit-bg-4: rgba(34, 155, 97, 0.36);
-  --cal-profit-hover-4: rgba(34, 155, 97, 0.45);
-  --cal-profit-border-4: rgba(76, 175, 120, 0.62);
-  --cal-profit-text-4: #6EE7A8;
+  --cal-profit-bg-4: rgba(16, 185, 129, 0.34);
+  --cal-profit-hover-4: rgba(16, 185, 129, 0.42);
+  --cal-profit-border-4: rgba(52, 211, 153, 0.62);
+  --cal-profit-text-4: #6EE7B7;
 
-  --cal-profit-bg-5: rgba(22, 163, 74, 0.50);
-  --cal-profit-hover-5: rgba(22, 163, 74, 0.60);
+  --cal-profit-bg-5: rgba(16, 185, 129, 0.46);
+  --cal-profit-hover-5: rgba(16, 185, 129, 0.56);
   --cal-profit-border-5: rgba(110, 231, 183, 0.78);
   --cal-profit-text-5: #D1FAE5;
 
-  --cal-loss-bg-1: rgba(224, 82, 96, 0.08);
-  --cal-loss-hover-1: rgba(224, 82, 96, 0.14);
-  --cal-loss-border-1: rgba(224, 82, 96, 0.24);
-  --cal-loss-text-1: #EC8C94;
+  --cal-loss-bg-1: rgba(239, 68, 68, 0.08);
+  --cal-loss-hover-1: rgba(239, 68, 68, 0.14);
+  --cal-loss-border-1: rgba(239, 68, 68, 0.22);
+  --cal-loss-text-1: #F87171;
 
-  --cal-loss-bg-2: rgba(224, 82, 96, 0.15);
-  --cal-loss-hover-2: rgba(224, 82, 96, 0.22);
-  --cal-loss-border-2: rgba(224, 82, 96, 0.36);
-  --cal-loss-text-2: #EA7C85;
+  --cal-loss-bg-2: rgba(239, 68, 68, 0.14);
+  --cal-loss-hover-2: rgba(239, 68, 68, 0.22);
+  --cal-loss-border-2: rgba(239, 68, 68, 0.34);
+  --cal-loss-text-2: #EF4444;
 
-  --cal-loss-bg-3: #3A1D25;
-  --cal-loss-hover-3: #4A252D;
-  --cal-loss-border-3: #63313A;
-  --cal-loss-text-3: #E4777F;
+  --cal-loss-bg-3: rgba(239, 68, 68, 0.22);
+  --cal-loss-hover-3: rgba(239, 68, 68, 0.30);
+  --cal-loss-border-3: rgba(239, 68, 68, 0.46);
+  --cal-loss-text-3: #F87171;
 
-  --cal-loss-bg-4: rgba(210, 62, 78, 0.36);
-  --cal-loss-hover-4: rgba(210, 62, 78, 0.45);
-  --cal-loss-border-4: rgba(228, 119, 127, 0.62);
+  --cal-loss-bg-4: rgba(239, 68, 68, 0.34);
+  --cal-loss-hover-4: rgba(239, 68, 68, 0.42);
+  --cal-loss-border-4: rgba(248, 113, 113, 0.62);
   --cal-loss-text-4: #FCA5A5;
 
-  --cal-loss-bg-5: rgba(220, 38, 38, 0.48);
-  --cal-loss-hover-5: rgba(220, 38, 38, 0.58);
+  --cal-loss-bg-5: rgba(220, 38, 38, 0.46);
+  --cal-loss-hover-5: rgba(220, 38, 38, 0.56);
   --cal-loss-border-5: rgba(252, 165, 165, 0.76);
   --cal-loss-text-5: #FEE2E2;
 
   /* Chart.js Dynamic Theme Palette */
-  --chart-grid: #243239;
-  --chart-tick: #64748b;
-  --chart-tick-strong: #94a3b8;
-  --chart-tooltip-bg: #141D21;
-  --chart-tooltip-border: #243239;
-  --chart-tooltip-title: #94a3b8;
-  --chart-tooltip-body: #f1f5f9;
-  --chart-empty-track: #141D21;
-  --chart-profit-fill: rgba(18, 53, 38, 0.55);
-  --chart-loss-fill: rgba(58, 29, 37, 0.55);
-  --chart-neutral-accent: #c0c1ff;
+  --chart-grid: rgba(148, 163, 184, 0.10);
+  --chart-tick: #6B7280;
+  --chart-tick-strong: #9CA3AF;
+  --chart-tooltip-bg: #12161F;
+  --chart-tooltip-border: rgba(148, 163, 184, 0.22);
+  --chart-tooltip-title: #9CA3AF;
+  --chart-tooltip-body: #F3F4F6;
+  --chart-empty-track: #151B26;
+  --chart-profit-fill: rgba(16, 185, 129, 0.18);
+  --chart-loss-fill: rgba(239, 68, 68, 0.18);
+  --chart-neutral-accent: #60A5FA;
 
   /* Exit Breakdown Semantic Colors */
-  --exit-user-bg: #141D21;
-  --exit-user-color: #3b82f6;
-  --exit-user-border: #243239;
-  --exit-so-bg: #141D21;
-  --exit-so-color: #a855f7;
-  --exit-so-border: #243239;
-  --exit-unknown-bg: #141D21;
-  --exit-unknown-color: #94a3b8;
-  --exit-unknown-border: #243239;
+  --exit-user-bg: #12161F;
+  --exit-user-color: #3B82F6;
+  --exit-user-border: rgba(148, 163, 184, 0.16);
+  --exit-so-bg: #12161F;
+  --exit-so-color: #A855F7;
+  --exit-so-border: rgba(148, 163, 184, 0.16);
+  --exit-unknown-bg: #12161F;
+  --exit-unknown-color: #9CA3AF;
+  --exit-unknown-border: rgba(148, 163, 184, 0.16);
 
   /* Cloud & Connection Status Colors */
   --status-syncing: #60A5FA;
@@ -730,6 +730,244 @@
   --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.14);
 }
 
+/* ==================== THEME 4: TEDDY (TOASTED LATTE, CARAMEL & ESPRESSO) ==================== */
+[data-theme="teddy"] {
+  color-scheme: light;
+  --color-scheme: light;
+
+  /* Rich Toasted Sand, Caramel-Taupe & Warm Biscuit Surface Hierarchy */
+  --bg-lowest: #DECBB4;
+  --bg-app: #E6D5C1;
+  --bg-sidebar: #D7C1A6;
+  --bg-surface: #EFE3D2;
+  --bg-card: #EFE3D2;
+  --bg-card-hover: #E5D4BE;
+  --bg-hover: #DFCCB3;
+  --bg-nav-selected: #C9AE8D;
+  --bg-card-alt: #E8D9C5;
+  --bg-elevated: #F5ECE1;
+  --bg-highest: #CFB697;
+  --bg-input: #F5ECE1;
+
+  --app-bg-gradient: none;
+  --card-bg-gradient: none;
+  --card-shadow: 0 2px 10px rgba(43, 27, 18, 0.09), 0 1px 2px rgba(43, 27, 18, 0.06);
+  --card-inner-highlight: inset 0 1px 0 rgba(255, 248, 238, 0.48);
+  --kpi-hover-shadow: 0 8px 22px rgba(43, 27, 18, 0.14);
+
+  /* Rich Dark Espresso / Mocha Primary CTAs */
+  --btn-primary-bg: #4A3222;
+  --btn-primary-bg-image: none;
+  --btn-primary-hover: #3E281B;
+  --btn-primary-border: #3E281B;
+  --btn-primary-text: #F5ECE1;
+  --btn-primary-shadow: 0 2px 6px rgba(43, 27, 18, 0.24);
+  --btn-primary-hover-shadow: 0 4px 12px rgba(43, 27, 18, 0.34);
+
+  --btn-subtle-bg: #EFE3D2;
+  --btn-subtle-hover: #DFCCB3;
+  --btn-subtle-border: #BFA587;
+  --btn-subtle-border-hover: #A68868;
+  --btn-subtle-text: #3E281B;
+  --btn-subtle-hover-text: #2B1B12;
+
+  /* Cozy Brand & Header Identity */
+  --logo-bg: #D7C1A6;
+  --logo-border: #BFA587;
+  --logo-shadow: 0 2px 6px rgba(43, 27, 18, 0.14);
+  --logo-blue: #4A3222;
+  --logo-blue-light: #6B4A34;
+  --logo-blue-bg: #DFCCB3;
+  --logo-blue-border: #B59876;
+  --brand-text: #2B1B12;
+  --brand-accent: #4A3222;
+  --brand-version: #6B503E;
+  --nav-active-border: #8B6B4A;
+  --nav-active-text: #2B1B12;
+
+  /* Rich Tan / Cocoa Structural Borders */
+  --border-color: #BFA587;
+  --border-light: #CBB397;
+  --border-subtle: #D5C0A6;
+  --border-strong: #A68868;
+  --border-focus: #4A3222;
+  --focus-ring: rgba(74, 50, 34, 0.22);
+
+  /* High-Contrast Roasted Espresso & Chestnut Typography */
+  --text-main: #2B1B12;
+  --text-muted: #6B503E;
+  --text-dim: #7F634F;
+
+  --primary: #4A3222;
+  --accent-primary: #4A3222;
+  --accent-primary-dim: #3E281B;
+  --accent-primary-glow: rgba(74, 50, 34, 0.16);
+  --accent-on-primary: #F5ECE1;
+  --accent-secondary: #6B503E;
+  --accent-indigo: #4A3222;
+  --accent-indigo-bg: #D7C1A6;
+
+  /* Deep Forest Green Profit & Muted Brick Red Loss Palette */
+  --profit: #1A6B40;
+  --color-profit: #1A6B40;
+  --profit-chart: #1A6B40;
+  --profit-text-soft: #1A6B40;
+  --profit-bg: rgba(26, 107, 64, 0.14);
+  --profit-border: rgba(26, 107, 64, 0.36);
+  --profit-hover: rgba(26, 107, 64, 0.22);
+
+  --loss: #A63228;
+  --color-loss: #A63228;
+  --loss-chart: #A63228;
+  --loss-soft: #A63228;
+  --loss-bg: rgba(166, 50, 40, 0.14);
+  --loss-border: rgba(166, 50, 40, 0.36);
+  --loss-hover: rgba(166, 50, 40, 0.22);
+
+  --warning: #9C570A;
+  --warning-bg: rgba(156, 87, 10, 0.14);
+  --neutral: #6B503E;
+
+  --buy-color: #1A6B40;
+  --buy-bg: rgba(26, 107, 64, 0.14);
+  --buy-border: rgba(26, 107, 64, 0.36);
+  --sell-color: #A63228;
+  --sell-bg: rgba(166, 50, 40, 0.14);
+  --sell-border: rgba(166, 50, 40, 0.36);
+
+  /* Backdrops, Overlays & Avatars */
+  --sidebar-backdrop: rgba(43, 27, 18, 0.44);
+  --modal-backdrop: rgba(43, 27, 18, 0.50);
+  --drag-overlay-bg: rgba(230, 213, 193, 0.94);
+  --avatar-bg: #C9AE8D;
+  --avatar-text: #2B1B12;
+
+  --google-btn-bg: #F5ECE1;
+  --google-btn-hover: #E8D9C5;
+  --google-btn-border: #B59876;
+  --google-btn-text: #2B1B12;
+
+  /* Calendar Pills & Warm 5-Tier Heatmap Spectrum */
+  --cal-cell-meta: #4E3728;
+  --cal-days-pill-bg: #D7C1A6;
+  --cal-days-pill-border: #B59876;
+  --cal-days-pill-color: #2B1B12;
+  --cal-week-profit-bg: rgba(26, 107, 64, 0.11);
+  --cal-week-loss-bg: rgba(166, 50, 40, 0.11);
+
+  --cal-profit-bg-1: rgba(26, 107, 64, 0.10);
+  --cal-profit-hover-1: rgba(26, 107, 64, 0.16);
+  --cal-profit-border-1: rgba(26, 107, 64, 0.28);
+  --cal-profit-text-1: #165935;
+
+  --cal-profit-bg-2: rgba(26, 107, 64, 0.18);
+  --cal-profit-hover-2: rgba(26, 107, 64, 0.25);
+  --cal-profit-border-2: rgba(26, 107, 64, 0.40);
+  --cal-profit-text-2: #1A6B40;
+
+  --cal-profit-bg-3: rgba(26, 107, 64, 0.28);
+  --cal-profit-hover-3: rgba(26, 107, 64, 0.36);
+  --cal-profit-border-3: rgba(26, 107, 64, 0.52);
+  --cal-profit-text-3: #11472A;
+
+  --cal-profit-bg-4: rgba(26, 107, 64, 0.45);
+  --cal-profit-hover-4: rgba(26, 107, 64, 0.54);
+  --cal-profit-border-4: rgba(26, 107, 64, 0.68);
+  --cal-profit-text-4: #0B331E;
+
+  --cal-profit-bg-5: #1A6B40;
+  --cal-profit-hover-5: #145432;
+  --cal-profit-border-5: #145432;
+  --cal-profit-text-5: #F5ECE1;
+
+  --cal-loss-bg-1: rgba(166, 50, 40, 0.10);
+  --cal-loss-hover-1: rgba(166, 50, 40, 0.16);
+  --cal-loss-border-1: rgba(166, 50, 40, 0.28);
+  --cal-loss-text-1: #8A2820;
+
+  --cal-loss-bg-2: rgba(166, 50, 40, 0.18);
+  --cal-loss-hover-2: rgba(166, 50, 40, 0.25);
+  --cal-loss-border-2: rgba(166, 50, 40, 0.40);
+  --cal-loss-text-2: #A63228;
+
+  --cal-loss-bg-3: rgba(166, 50, 40, 0.28);
+  --cal-loss-hover-3: rgba(166, 50, 40, 0.36);
+  --cal-loss-border-3: rgba(166, 50, 40, 0.52);
+  --cal-loss-text-3: #6E1F19;
+
+  --cal-loss-bg-4: rgba(166, 50, 40, 0.44);
+  --cal-loss-hover-4: rgba(166, 50, 40, 0.54);
+  --cal-loss-border-4: rgba(166, 50, 40, 0.68);
+  --cal-loss-text-4: #4A1410;
+
+  --cal-loss-bg-5: #A63228;
+  --cal-loss-hover-5: #87271F;
+  --cal-loss-border-5: #87271F;
+  --cal-loss-text-5: #F5ECE1;
+
+  /* Chart.js Warm Latte & Cocoa Palette */
+  --chart-grid: #CFB99E;
+  --chart-tick: #6B503E;
+  --chart-tick-strong: #2B1B12;
+  --chart-tooltip-bg: #EFE3D2;
+  --chart-tooltip-border: #B59876;
+  --chart-tooltip-title: #6B503E;
+  --chart-tooltip-body: #2B1B12;
+  --chart-empty-track: #D7C1A6;
+  --chart-profit-fill: rgba(26, 107, 64, 0.16);
+  --chart-loss-fill: rgba(166, 50, 40, 0.16);
+  --chart-neutral-accent: #4A3222;
+
+  /* Exit Breakdown Editorial Colors */
+  --exit-user-bg: #DFCCB3;
+  --exit-user-color: #2B1B12;
+  --exit-user-border: #B59876;
+  --exit-so-bg: #E5D3DC;
+  --exit-so-color: #5C2F4C;
+  --exit-so-border: #C4A3B5;
+  --exit-unknown-bg: #E6D5C1;
+  --exit-unknown-color: #6B503E;
+  --exit-unknown-border: #BFA587;
+
+  /* Cloud Status Pills in Teddy */
+  --status-syncing: #4A3222;
+  --status-offline: #6B503E;
+  --status-warning: #9C570A;
+  --cloud-syncing-bg: #DFCCB3;
+  --cloud-syncing-border: #B59876;
+  --cloud-syncing-color: #2B1B12;
+  --cloud-offline-bg: #E6D5C1;
+  --cloud-offline-border: #BFA587;
+  --cloud-offline-color: #4E3728;
+  --cloud-warn-bg: #EBD8BA;
+  --cloud-warn-border: #C9A66E;
+  --cloud-warn-color: #7A4406;
+  --cloud-warn-btn: #9C570A;
+
+  /* Teddy Trading Report Statement Sheet */
+  --rep-sheet-bg: #F5ECE1;
+  --rep-sheet-border: #B59876;
+  --rep-sheet-text: #2B1B12;
+  --rep-sheet-shadow: 0 12px 32px rgba(43, 27, 18, 0.14);
+  --rep-card-bg: #EFE3D2;
+  --rep-card-title: #2B1B12;
+  --rep-brand: #4A3222;
+  --rep-sub: #6B503E;
+  --rep-dim: #7F634F;
+  --rep-divider: #BFA587;
+  --rep-table-head: #D7C1A6;
+  --rep-table-cell-border: #CBB397;
+  --rep-table-cell-text: #2B1B12;
+  --rep-table-stripe: rgba(215, 193, 166, 0.45);
+  --rep-profit: #1A6B40;
+  --rep-loss: #A63228;
+
+  /* Warm Cocoa Shadows */
+  --shadow-sm: 0 1px 3px rgba(43, 27, 18, 0.10);
+  --shadow-md: 0 6px 20px rgba(43, 27, 18, 0.12);
+  --shadow-lg: 0 16px 36px rgba(43, 27, 18, 0.18);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -900,12 +1138,13 @@ html, body {
 
 .brand-name {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--brand-text);
   display: flex;
   align-items: center;
+  white-space: nowrap;
 }
 
 .brand-name-accent {
@@ -2461,73 +2700,74 @@ html, body {
 }
 
 .breakdown-body {
-  padding: 14px 18px 18px;
+  padding: 12px 18px 15px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 9px;
   flex: 1;
 }
 
 .breakdown-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .breakdown-item-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
 }
 
 .breakdown-item-name {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-main);
 }
 
 .breakdown-item-badge {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 3px;
-  background: var(--bg-lowest);
+  border-radius: 999px;
+  background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--border-color);
+  letter-spacing: 0.04em;
 }
 
 .breakdown-item-badge.tp {
-  background: var(--profit-bg);
+  background: rgba(16, 185, 129, 0.08);
   color: var(--profit);
-  border-color: var(--profit-border);
+  border-color: rgba(16, 185, 129, 0.24);
 }
 
 .breakdown-item-badge.sl {
-  background: var(--loss-bg);
+  background: rgba(244, 63, 94, 0.08);
   color: var(--loss);
-  border-color: var(--loss-border);
+  border-color: rgba(244, 63, 94, 0.24);
 }
 
 .breakdown-item-badge.user {
-  background: var(--exit-user-bg);
+  background: transparent;
   color: var(--exit-user-color);
-  border-color: var(--exit-user-border);
+  border-color: color-mix(in srgb, var(--exit-user-color) 28%, transparent);
 }
 
 .breakdown-item-badge.so {
-  background: var(--exit-so-bg);
+  background: transparent;
   color: var(--exit-so-color);
-  border-color: var(--exit-so-border);
+  border-color: color-mix(in srgb, var(--exit-so-color) 28%, transparent);
 }
 
 .breakdown-item-badge.unknown {
-  background: var(--exit-unknown-bg);
+  background: transparent;
   color: var(--exit-unknown-color);
-  border-color: var(--exit-unknown-border);
+  border-color: color-mix(in srgb, var(--exit-unknown-color) 28%, transparent);
 }
 
 .breakdown-item-values {
@@ -2549,17 +2789,129 @@ html, body {
   text-align: right;
 }
 
+/* ==================== UNIFIED DASHBOARD BENTO HIERARCHY ==================== */
+.hero-kpi-grid-clean {
+  gap: 14px;
+}
+
+.hero-kpi-grid-clean .hero-kpi-card {
+  padding: 18px 20px 16px;
+  border-radius: var(--radius-lg);
+}
+
+.hero-kpi-grid-clean .kpi-value {
+  font-size: 1.78rem;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.hero-kpi-bar-hidden {
+  display: none !important;
+}
+
+.kpi-visual-pills {
+  margin-top: 10px;
+}
+
+.kpi-sub-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hero-meta-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.bento-analytics-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.bento-analytics-grid .main-equity-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.bento-analytics-grid .main-equity-card .section-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.bento-analytics-grid .main-chart-container {
+  flex: 1;
+  min-height: 360px;
+}
+
+/* Unified Single-Card Secondary Stats Strip */
+.secondary-kpi-strip {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.unified-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  background-color: var(--bg-card);
+}
+
+.unified-strip-grid .mini-kpi {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 16px 20px;
+  border-right: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color 0.14s ease;
+}
+
+.unified-strip-grid .mini-kpi:hover {
+  background-color: var(--bg-card-hover);
+  box-shadow: none;
+}
+
+.unified-strip-grid .mini-kpi:nth-child(4n) {
+  border-right: none;
+}
+
+.unified-strip-grid .mini-kpi:nth-child(n + 5) {
+  border-bottom: none;
+}
+
+.mini-net-return-val-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mini-net-return-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .breakdown-bar-track {
   width: 100%;
-  height: 6px;
-  background-color: var(--bg-lowest);
-  border-radius: 2px;
+  height: 5px;
+  background-color: var(--border-subtle);
+  border-radius: 999px;
   overflow: hidden;
 }
 
 .breakdown-bar-fill {
   height: 100%;
-  border-radius: 2px;
+  border-radius: 999px;
   transition: width 0.35s ease;
 }
 
@@ -2614,7 +2966,7 @@ html, body {
 .settings-card-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
 }
 
 .settings-row {
@@ -2622,14 +2974,23 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 16px;
-  background-color: var(--bg-lowest);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  padding: 14px 4px;
+  background-color: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+  padding-bottom: 4px;
 }
 
 .settings-row.danger-zone-row {
-  border-color: var(--loss-border);
+  margin-top: 8px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--loss) 30%, transparent);
+  border-radius: var(--radius-md);
   background-color: var(--loss-bg);
 }
 
@@ -2691,7 +3052,7 @@ html, body {
   background-color: var(--bg-sidebar);
   border-top: 1px solid var(--border-color);
   z-index: 940;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.14);
 }
@@ -2764,7 +3125,7 @@ body.mobile-keyboard-open .content-scroll {
   .secondary-kpi-grid {
     grid-template-columns: repeat(4, 1fr);
   }
-  .middle-analytics-grid,
+  .middle-analytics-grid:not(.bento-analytics-grid),
   .bottom-split-grid,
   .dashboard-perf-recent-grid,
   .dashboard-breakdown-row {
@@ -2787,8 +3148,22 @@ body.mobile-keyboard-open .content-scroll {
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .secondary-kpi-grid {
+  .secondary-kpi-grid,
+  .unified-strip-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .unified-strip-grid .mini-kpi {
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+  }
+  .unified-strip-grid .mini-kpi:nth-child(2n) {
+    border-right: none;
+  }
+  .unified-strip-grid .mini-kpi:nth-child(n + 7) {
+    border-bottom: none;
+  }
+  .bento-analytics-grid {
+    grid-template-columns: 1fr;
   }
   .tradelog-telemetry-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -2942,7 +3317,8 @@ body.mobile-keyboard-open .content-scroll {
   }
 
   .brand-name {
-    font-size: 0.92rem;
+    font-size: 0.84rem;
+    letter-spacing: 0.03em;
   }
 
   .brand-version {
@@ -3054,7 +3430,8 @@ body.mobile-keyboard-open .content-scroll {
   }
 
   .brand-name {
-    font-size: 0.86rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.025em;
   }
 
   .secondary-kpi-grid,

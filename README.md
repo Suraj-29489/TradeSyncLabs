@@ -1,10 +1,10 @@
-# 🚀 TradeFourge - Professional Trading Journal & AI Analytics Dashboard
+# 🚀 TradeSync - Trading Journal & Analytics (by TradeSync Labs)
 
-TradeFourge is a fast, clean, and modern trading journal frontend inspired by TradeZella, featuring a built-in AI strategy assistant (Fourge AI) powered by Google's Gemini.
+TradeSync is a fast, clean, and modern trading journal & performance analytics terminal by TradeSync Labs, with Google OAuth 2.0 and Google Drive cloud sync.
 
 ## ✨ Key Features
 
-- **🧠 Fourge AI (Gemini Integration)**:
+- **🧠 TradeSync AI (Gemini Integration)**:
   - Built-in AI strategy bot directly in your trading dashboard.
   - **Multi-Model Support**: Dynamically switch between `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, and `gemini-3.5-flash`.
   - **Robust Auto-Failover**: Smart retry and model failover mechanics if quotas are hit (e.g., HTTP 429/503 limits).

@@ -123,14 +123,8 @@ const App = {
     this.initMobileViewportHandling();
     this.bindEvents();
     this.bindCloudEvents();
+    this.initGatewayHub();
     this.initPWA();
-    if (typeof StrategyBotManager !== 'undefined') {
-      StrategyBotManager.init();
-    }
-    if (typeof MT5Manager !== 'undefined') {
-      MT5Manager.init();
-    }
-    this.loadNotesAndRules();
 
     // Restore persisted trade dataset from active StorageManager namespace (anonymous or isolated Google cache)
     const storedTrades = StorageManager.getTrades();
@@ -421,9 +415,6 @@ const App = {
       if (repEndEl) repEndEl.value = '';
     }
 
-    if (typeof StrategyBotManager !== 'undefined') {
-      StrategyBotManager.tradesCache = null;
-    }
 
     this.processTrades();
   },
@@ -462,11 +453,6 @@ const App = {
     this.renderReportsView();
     this.renderAnalyticsView();
     this.renderInsightsView();
-    this.renderStrategiesView();
-    if (typeof StrategyBotManager !== 'undefined') {
-      StrategyBotManager.tradesCache = null;
-      StrategyBotManager.updateContext();
-    }
     this.updateStorageIndicator();
   },
 
@@ -2100,7 +2086,7 @@ const App = {
       insightsList.innerHTML = '';
       if (metrics.totalTrades === 0) {
         const li = document.createElement('li');
-        li.innerText = 'No trade executions available for this date range. Upload CSV or MT5 reports to generate trading insights.';
+        li.innerText = 'No trade executions available for this date range. Upload a CSV report to generate trading insights.';
         insightsList.appendChild(li);
       } else {
         const bullets = [];
@@ -2613,42 +2599,10 @@ const App = {
   },
 
   /**
-   * Render Strategies View
-   */
-  renderStrategiesView() {
-    const container = document.getElementById('strategiesListContainer');
-    if (!container) return;
-    container.innerHTML = '';
-
-    const sym = TradeAnalytics.getCurrencySymbol();
-    const strategies = [
-      { name: 'XAUUSD Breakout Strategy', symbol: 'XAUUSD', trades: 70, winrate: '54.2%', pnl: `+${sym}342.10`, status: 'Profitable' },
-      { name: 'BTCUSD Trend Momentum', symbol: 'BTCUSD', trades: 18, winrate: '61.1%', pnl: `+${sym}94.80`, status: 'Profitable' },
-      { name: 'Major FX Mean Reversion', symbol: 'EURUSD', trades: 11, winrate: '45.4%', pnl: `-${sym}180.54`, status: 'Reviewing' }
-    ];
-
-    strategies.forEach(st => {
-      const card = document.createElement('div');
-      card.className = 'kpi-card';
-      card.innerHTML = `
-        <div class="kpi-card-header">
-          <span style="font-weight: 700; color: var(--text-main); font-size: 0.95rem;">${st.name}</span>
-          <span class="symbol-badge">${st.symbol}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.84rem;">
-          <span style="color: var(--text-dim);">Winrate: <strong style="color: var(--text-main);">${st.winrate}</strong></span>
-          <span style="color: var(--text-dim);">Trades: <strong style="color: var(--text-main);">${st.trades}</strong></span>
-          <span style="color: ${st.pnl.startsWith('+') ? 'var(--profit)' : 'var(--loss)'}; font-weight: 700;">${st.pnl}</span>
-        </div>
-      `;
-      container.appendChild(card);
-    });
-  },
-
-  /**
    * Update Storage Status in Sidebar
    */
   updateStorageIndicator() {
+    this.updateGatewayUserUI();
     const el = document.getElementById('storageStatusText');
     const titleEl = document.getElementById('sidebarStorageTitle');
     const dotEl = document.getElementById('sidebarStorageDot');
@@ -3089,41 +3043,6 @@ const App = {
   },
 
   /**
-   * Load Saved Notes & Rules
-   */
-  loadNotesAndRules() {
-    const notesEl = document.getElementById('notebookTextarea');
-    if (notesEl) {
-      notesEl.value = StorageManager.getNotes();
-      if (!notesEl._tfNotesBound) {
-        notesEl._tfNotesBound = true;
-        notesEl.addEventListener('input', (e) => {
-          StorageManager.saveNotes(e.target.value);
-        });
-      }
-    }
-
-    const rulesListEl = document.getElementById('rulesListContainer');
-    if (rulesListEl) {
-      const rules = StorageManager.getRules();
-      rulesListEl.innerHTML = '';
-      rules.forEach(rule => {
-        const item = document.createElement('label');
-        item.className = 'rule-item';
-        item.innerHTML = `
-          <input type="checkbox" ${rule.checked ? 'checked' : ''} data-id="${rule.id}">
-          <span style="font-size: 0.85rem; color: var(--text-main);">${this.escapeHTML(rule.text)}</span>
-        `;
-        item.querySelector('input').addEventListener('change', (e) => {
-          rule.checked = e.target.checked;
-          StorageManager.saveRules(rules);
-        });
-        rulesListEl.appendChild(item);
-      });
-    }
-  },
-
-  /**
    * Currency Switcher Management ($ / ₹)
    */
   initCurrency() {
@@ -3147,7 +3066,6 @@ const App = {
     this.renderReportsView();
     this.renderAnalyticsView();
     this.renderInsightsView();
-    this.renderStrategiesView();
 
     if (typeof ChartManager !== 'undefined' && this.currentMetrics) {
       ChartManager.updateDashboardCharts(this.currentMetrics);
@@ -3157,15 +3075,6 @@ const App = {
     }
     if (typeof CalendarManager !== 'undefined') {
       CalendarManager.update(this.currentMetrics);
-    }
-    if (typeof MT5Manager !== 'undefined' && MT5Manager.updateAccountCards) {
-      MT5Manager.updateAccountCards();
-      MT5Manager.renderOverview();
-      MT5Manager.renderPositions();
-      MT5Manager.renderHistory();
-    }
-    if (typeof StrategyBotManager !== 'undefined') {
-      StrategyBotManager.updateContext();
     }
 
     // If day trades modal is open, re-render it with new currency
@@ -3355,26 +3264,11 @@ const App = {
       analytics: 'Analytics Workstation',
       journal: 'Analytics Workstation',
       tradelog: 'Trade Log',
-      'strategy-bot': 'Fourge AI',
-      mt5: 'MetaTrader 5 (MT5)',
       reports: 'Trading Journal Report',
-      insights: 'AI & Rule Insights',
-      strategies: 'Playbooks & Notes',
-      notebook: 'Playbooks & Notes',
       settings: 'Terminal Settings'
     };
     const titleEl = document.getElementById('pageTitle');
     if (titleEl) titleEl.innerText = titleMap[viewName] || 'Dashboard';
-
-    // If switching to Strategy Bot, notify manager
-    if (viewName === 'strategy-bot' && typeof StrategyBotManager !== 'undefined') {
-      StrategyBotManager.onViewActivated();
-    }
-
-    // If switching to MT5, re-render MT5 view
-    if (viewName === 'mt5' && typeof MT5Manager !== 'undefined') {
-      MT5Manager.render();
-    }
 
     // If switching to reports, re-render charts to fit container
     if (viewName === 'reports') {
@@ -3692,7 +3586,6 @@ const App = {
     document.querySelectorAll('.nav-item, .mobile-nav-item').forEach(item => {
       item.addEventListener('click', (e) => {
         this._hideSidebarTooltip();
-        if (item.id === 'sidebarInstallBtn') return;
         const view = item.getAttribute('data-view');
         if (view) this.switchView(view);
         if (this.isMobileViewport()) {
@@ -5010,6 +4903,182 @@ const App = {
   },
 
   /**
+   * Gateway Hub & Quick App Switcher (TradeSync <-> Candlebook)
+   */
+  GATEWAY_ACTIVE_APP_KEY: 'tradesync_active_app',
+  CANDLEBOOK_URL: 'https://candlebook-rho.vercel.app/',
+
+  initGatewayHub() {
+    if (this._gatewayBound) return;
+    this._gatewayBound = true;
+
+    const btnTradeSync = document.getElementById('btnLaunchTradeSync');
+    const btnCandlebook = document.getElementById('btnLaunchCandlebook');
+    const btnSignOut = document.getElementById('btnGatewaySignOut');
+    const switcherBtn = document.getElementById('btnAppSwitcher');
+    const switcherMenu = document.getElementById('appSwitcherMenu');
+    const btnSwitchHub = document.getElementById('btnSwitchToHub');
+    const btnSwitchCandlebook = document.getElementById('btnSwitchToCandlebook');
+
+    if (btnTradeSync) {
+      btnTradeSync.addEventListener('click', () => this.enterTradeSync());
+    }
+    if (btnCandlebook) {
+      btnCandlebook.addEventListener('click', () => this.openCandlebook());
+    }
+    if (btnSignOut) {
+      btnSignOut.addEventListener('click', async () => {
+        try {
+          if (typeof this.handleCloudSignOut === 'function') {
+            await this.handleCloudSignOut();
+          } else if (typeof AuthSessionManager !== 'undefined') {
+            await AuthSessionManager.logout();
+          }
+        } catch (e) {}
+      });
+    }
+
+    if (switcherBtn && switcherMenu) {
+      switcherBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = switcherMenu.classList.toggle('open');
+        switcherBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (!switcherMenu.classList.contains('open')) return;
+        if (!e.target.closest('#appSwitcherWrap')) {
+          switcherMenu.classList.remove('open');
+          switcherBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && switcherMenu.classList.contains('open')) {
+          switcherMenu.classList.remove('open');
+          switcherBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    if (btnSwitchHub) {
+      btnSwitchHub.addEventListener('click', () => {
+        if (switcherMenu) switcherMenu.classList.remove('open');
+        if (switcherBtn) switcherBtn.setAttribute('aria-expanded', 'false');
+        this.openGatewayHub();
+      });
+    }
+
+    if (btnSwitchCandlebook) {
+      btnSwitchCandlebook.addEventListener('click', () => {
+        if (switcherMenu) switcherMenu.classList.remove('open');
+        if (switcherBtn) switcherBtn.setAttribute('aria-expanded', 'false');
+        this.openCandlebook();
+      });
+    }
+
+    // Determine initial gateway state when already authenticated on page load
+    const isAuth = typeof AuthSessionManager !== 'undefined' && AuthSessionManager.isAuthenticated();
+    if (isAuth) {
+      const user = AuthSessionManager.getUser ? AuthSessionManager.getUser() : null;
+      this.updateGatewayUserUI(user);
+      let activeApp = null;
+      try {
+        activeApp = sessionStorage.getItem(this.GATEWAY_ACTIVE_APP_KEY);
+      } catch (e) {}
+      if (activeApp !== 'tradesync') {
+        this.openGatewayHub();
+      }
+    }
+  },
+
+  updateGatewayUserUI(user) {
+    const welcomeEl = document.getElementById('gatewayWelcomeTitle');
+    const emailEl = document.getElementById('gatewayUserEmail');
+    const avatarEl = document.getElementById('gatewayUserAvatar');
+    const initialsEl = document.getElementById('gatewayUserInitials');
+    const countPill = document.getElementById('gatewayTradeCountPill');
+
+    const activeUser = user || (typeof AuthSessionManager !== 'undefined' && AuthSessionManager.getUser ? AuthSessionManager.getUser() : null);
+    const name = activeUser?.name || activeUser?.given_name || '';
+    const email = activeUser?.email || '';
+    const picture = activeUser?.picture || '';
+
+    if (welcomeEl) {
+      const firstName = name ? String(name).trim().split(/\s+/)[0] : '';
+      welcomeEl.textContent = firstName ? `Welcome back, ${firstName}` : 'Welcome back';
+    }
+    if (emailEl) {
+      emailEl.textContent = email || name || 'Signed in';
+    }
+    if (avatarEl && initialsEl) {
+      if (picture) {
+        avatarEl.src = picture;
+        avatarEl.hidden = false;
+        initialsEl.hidden = true;
+      } else {
+        avatarEl.hidden = true;
+        initialsEl.hidden = false;
+        initialsEl.textContent = (name || email || 'U').trim().charAt(0).toUpperCase();
+      }
+    }
+    if (countPill) {
+      const count = Array.isArray(this.trades) ? this.trades.length : 0;
+      countPill.textContent = count > 0 ? `${count.toLocaleString()} trade${count === 1 ? '' : 's'} synced` : 'Ready';
+    }
+  },
+
+  openGatewayHub() {
+    if (typeof document === 'undefined') return;
+    try {
+      sessionStorage.removeItem(this.GATEWAY_ACTIVE_APP_KEY);
+    } catch (e) {}
+    this.updateGatewayUserUI();
+    document.body.classList.add('gateway-open');
+    const hub = document.getElementById('gatewayHubView');
+    if (hub) hub.setAttribute('aria-hidden', 'false');
+  },
+
+  closeGatewayHub() {
+    if (typeof document === 'undefined') return;
+    document.body.classList.remove('gateway-open');
+    const hub = document.getElementById('gatewayHubView');
+    if (hub) hub.setAttribute('aria-hidden', 'true');
+  },
+
+  enterTradeSync() {
+    try {
+      sessionStorage.setItem(this.GATEWAY_ACTIVE_APP_KEY, 'tradesync');
+    } catch (e) {}
+    this.closeGatewayHub();
+    if (typeof this.switchView === 'function') {
+      this.switchView(this.activeView || 'dashboard');
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize'));
+        if (this.currentMetrics && typeof ChartManager !== 'undefined') {
+          ChartManager.updateDashboardCharts(this.currentMetrics);
+        }
+      });
+    }
+  },
+
+  openCandlebook() {
+    let url = this.CANDLEBOOK_URL;
+    try {
+      const u = new URL(this.CANDLEBOOK_URL);
+      u.searchParams.set('source', 'tradesync_labs');
+      const user = (typeof AuthSessionManager !== 'undefined' && AuthSessionManager.getUser) ? AuthSessionManager.getUser() : null;
+      if (user && user.email) {
+        u.searchParams.set('login_hint', user.email);
+      }
+      url = u.toString();
+    } catch (e) {}
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  },
+
+  /**
    * Initialize Progressive Web App (PWA) & Service Worker
    */
   initPWA() {
@@ -5029,184 +5098,6 @@ const App = {
       });
     }
 
-    // 2. Check if already installed / running in standalone mode
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
-                         window.navigator.standalone === true ||
-                         (document.referrer && document.referrer.includes('android-app://'));
-
-    const installBtn = document.getElementById('sidebarInstallBtn');
-    const installBadge = document.getElementById('installStatusBadge');
-    const installBtnLabel = document.getElementById('installBtnLabel');
-    const installModal = document.getElementById('installModal');
-    const btnTriggerPrompt = document.getElementById('btnTriggerPrompt');
-    const installNativeAction = document.getElementById('installNativeAction');
-    const installInstructions = document.getElementById('installInstructions');
-
-    if (isStandalone) {
-      if (installBadge) {
-        installBadge.textContent = 'Installed';
-        installBadge.classList.add('installed');
-      }
-      if (installBtnLabel) {
-        installBtnLabel.textContent = 'App Installed';
-      }
-    }
-
-    // 3. Capture beforeinstallprompt
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      this.deferredInstallPrompt = e;
-      if (installBadge && !isStandalone) {
-        installBadge.textContent = 'Install';
-        installBadge.style.display = 'inline-block';
-      }
-      if (installNativeAction) {
-        installNativeAction.style.display = 'block';
-      }
-    });
-
-    // 4. Listen for appinstalled
-    window.addEventListener('appinstalled', () => {
-      this.deferredInstallPrompt = null;
-      if (installBadge) {
-        installBadge.textContent = 'Installed';
-        installBadge.classList.add('installed');
-      }
-      if (installBtnLabel) {
-        installBtnLabel.textContent = 'App Installed';
-      }
-      if (installModal) {
-        installModal.classList.remove('active');
-      }
-      this.showToast('TradeFourge installed successfully! Welcome to the app! 🎉', 'success');
-    });
-
-    // 5. Render platform-tailored instructions in modal
-    const populateInstallInstructions = () => {
-      if (!installInstructions) return;
-      const ua = navigator.userAgent || '';
-      const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-      const isMacSafari = /^((?!chrome|android).)*safari/i.test(ua) && !isIOS;
-
-      if (isIOS) {
-        installInstructions.innerHTML = `
-          <div class="install-guide-box">
-            <div style="font-weight: 700; color: var(--brand-accent); font-size: 0.82rem; margin-bottom: 4px;">iOS Safari Installation:</div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">1</div>
-              <div>Tap the <strong>Share</strong> button <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="15" x2="12" y2="3"/></svg> in Safari's bottom toolbar.</div>
-            </div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">2</div>
-              <div>Scroll down and tap <strong>"Add to Home Screen"</strong>.</div>
-            </div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">3</div>
-              <div>Tap <strong>"Add"</strong> in the top-right corner to finish.</div>
-            </div>
-          </div>
-        `;
-      } else if (isMacSafari) {
-        installInstructions.innerHTML = `
-          <div class="install-guide-box">
-            <div style="font-weight: 700; color: var(--brand-accent); font-size: 0.82rem; margin-bottom: 4px;">macOS Safari Installation:</div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">1</div>
-              <div>Click <strong>File</strong> in the macOS menu bar (or Share button).</div>
-            </div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">2</div>
-              <div>Select <strong>"Add to Dock..."</strong>.</div>
-            </div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">3</div>
-              <div>Click <strong>"Add"</strong> to launch TradeFourge as a standalone application.</div>
-            </div>
-          </div>
-        `;
-      } else {
-        installInstructions.innerHTML = `
-          <div class="install-guide-box">
-            <div style="font-weight: 700; color: var(--brand-accent); font-size: 0.82rem; margin-bottom: 4px;">Chrome / Edge / Android Installation:</div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">1</div>
-              <div>Click the <strong>Install</strong> icon in the address bar (or browser menu <strong>⋮</strong>).</div>
-            </div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">2</div>
-              <div>Select <strong>"Install TradeFourge"</strong> or <strong>"Add to Home screen"</strong>.</div>
-            </div>
-            <div class="install-guide-step">
-              <div class="install-guide-num">3</div>
-              <div>Confirm by clicking <strong>"Install"</strong>.</div>
-            </div>
-          </div>
-        `;
-      }
-    };
-
-    // 6. Handle sidebar install button click
-    if (installBtn) {
-      installBtn.addEventListener('click', async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        if (isStandalone) {
-          this.showToast('TradeFourge is already running as an installed standalone app! ✓', 'success');
-          return;
-        }
-
-        if (this.deferredInstallPrompt) {
-          this.deferredInstallPrompt.prompt();
-          const choice = await this.deferredInstallPrompt.userChoice;
-          if (choice && choice.outcome === 'accepted') {
-            this.showToast('Installing TradeFourge... Welcome! 🎉', 'success');
-            if (installBadge) {
-              installBadge.textContent = 'Installed';
-              installBadge.classList.add('installed');
-            }
-            if (installBtnLabel) installBtnLabel.textContent = 'App Installed';
-            if (installModal) installModal.classList.remove('active');
-          }
-          this.deferredInstallPrompt = null;
-        } else {
-          // Open guidance modal
-          populateInstallInstructions();
-          if (installModal) {
-            installModal.classList.add('active');
-          }
-        }
-      });
-    }
-
-    if (btnTriggerPrompt) {
-      btnTriggerPrompt.addEventListener('click', async (e) => {
-        e.preventDefault();
-        if (this.deferredInstallPrompt) {
-          this.deferredInstallPrompt.prompt();
-          const choice = await this.deferredInstallPrompt.userChoice;
-          if (choice && choice.outcome === 'accepted') {
-            this.showToast('Installing TradeFourge... Welcome! 🎉', 'success');
-            if (installModal) installModal.classList.remove('active');
-          }
-          this.deferredInstallPrompt = null;
-        }
-      });
-    }
-
-    // Modal close buttons
-    const closeInstallModal = () => {
-      if (installModal) installModal.classList.remove('active');
-    };
-    const installCloseBtn = document.getElementById('installModalCloseBtn');
-    const installCancelBtn = document.getElementById('installModalCancelBtn');
-    if (installCloseBtn) installCloseBtn.addEventListener('click', closeInstallModal);
-    if (installCancelBtn) installCancelBtn.addEventListener('click', closeInstallModal);
-    if (installModal) {
-      installModal.addEventListener('click', (e) => {
-        if (e.target === installModal) closeInstallModal();
-      });
-    }
   },
 
   /**
@@ -5940,11 +5831,6 @@ const App = {
     }
 
     this.initCurrency();
-    this.loadNotesAndRules();
-    if (typeof MT5Manager !== 'undefined') {
-      MT5Manager.loadSession();
-      MT5Manager.render();
-    }
 
     this.processTrades();
     if (this.activeView === 'analytics' || this.activeView === 'journal') {
@@ -6158,6 +6044,14 @@ const App = {
       if (typeof AuthUIController !== 'undefined') {
         AuthUIController.setLocked(false);
       }
+      this.updateGatewayUserUI(authSession.detail?.user);
+      let activeApp = null;
+      try {
+        activeApp = sessionStorage.getItem(this.GATEWAY_ACTIVE_APP_KEY);
+      } catch (e) {}
+      if (activeApp !== 'tradesync') {
+        this.openGatewayHub();
+      }
       this.updateCloudSyncUI();
       if (typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(() => {
@@ -6178,6 +6072,10 @@ const App = {
       }
       this._suppressNextUnlockToast = false;
     } else if (ev === 'session_locked') {
+      try {
+        sessionStorage.removeItem(this.GATEWAY_ACTIVE_APP_KEY);
+      } catch (e) {}
+      this.closeGatewayHub();
       this._deferredCloudMigration = false;
       this.closeCloudMigrationModal();
       const dropdown = document.getElementById('googleAccountDropdown');

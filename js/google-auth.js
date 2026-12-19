@@ -16,7 +16,7 @@
 
   const AUTH_ERROR_MESSAGES = {
     access_denied: 'Google sign-in was cancelled. You can continue using local mode or try again anytime.',
-    drive_scope_denied: 'Google Drive access is required so TradeFourge can store and sync your trading journal in My Drive / TradeFourge.',
+    drive_scope_denied: 'Google Drive access is required so TradeSync can store and sync your trading journal in My Drive / TradeFourge.',
     server_not_configured: 'Google sign-in is temporarily unavailable on this server. Please check back shortly.',
     invalid_state: 'Your sign-in request expired or could not be verified. Please click Continue with Google again.',
     missing_code: 'Google sign-in did not complete cleanly. Please try again.',

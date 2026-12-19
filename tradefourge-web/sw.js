@@ -3,7 +3,7 @@
  * Enables offline capability, instant load caching, and PWA installation.
  */
 
-const CACHE_NAME = 'tradefourge-v1.5.5';
+const CACHE_NAME = 'tradefourge-v1.6.1';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -27,13 +27,8 @@ const PRECACHE_ASSETS = [
   './js/analytics.js',
   './js/charts.js',
   './js/calendar.js',
-  './js/offline-strategy-engine.js',
-  './js/strategy-bot.js',
-  './js/mt5.js',
   './js/app.js',
   './assets/icons/logo.png',
-  './assets/icons/icon.svg',
-  './assets/icons/favicon.svg',
   './assets/icons/favicon-32.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

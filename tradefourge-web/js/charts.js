@@ -764,9 +764,11 @@ const ChartManager = {
           data: values,
           backgroundColor: barColors,
           borderColor: borderColors,
-          borderWidth: 1,
-          borderRadius: 4,
-          maxBarThickness: 48
+          borderWidth: 0,
+          borderRadius: { topLeft: 5, topRight: 5, bottomLeft: 0, bottomRight: 0 },
+          borderSkipped: false,
+          barPercentage: 0.62,
+          maxBarThickness: 32
         }]
       },
       options: {
@@ -814,7 +816,12 @@ const ChartManager = {
             ticks: { color: t.tickStrong, font: { size: compact ? 10 : 11, weight: '700', family: "'JetBrains Mono', monospace" } }
           },
           y: {
-            grid: { color: t.grid, drawBorder: false },
+            border: { display: false },
+            grid: {
+              color: t.grid,
+              drawBorder: false,
+              tickLength: 0
+            },
             ticks: {
               color: t.tick,
               font: { size: compact ? 10 : 11, family: "'JetBrains Mono', monospace" },
@@ -1007,7 +1014,12 @@ const ChartManager = {
             ticks: { color: t.tickStrong, font: { size: compact ? 10 : 11, family: "'JetBrains Mono', monospace" }, maxTicksLimit: compact ? 5 : 10 }
           },
           y: {
-            grid: { color: t.grid, drawBorder: false },
+            border: { display: false },
+            grid: {
+              color: t.grid,
+              drawBorder: false,
+              tickLength: 0
+            },
             ticks: {
               color: t.tick,
               font: { size: compact ? 10 : 11, family: "'JetBrains Mono', monospace" },
@@ -1294,7 +1306,8 @@ const ChartManager = {
           backgroundColor: [t.profitChart, t.lossChart],
           borderColor: [t.profitBorder, t.lossBorder],
           borderWidth: 1,
-          borderRadius: 4,
+          borderRadius: { topLeft: 5, topRight: 5, bottomLeft: 0, bottomRight: 0 },
+          barPercentage: 0.62,
           maxBarThickness: 36
         }]
       },

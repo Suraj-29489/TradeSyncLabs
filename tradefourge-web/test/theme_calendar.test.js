@@ -268,7 +268,7 @@
     const initial = ThemeManager.init();
     assert.strictEqual(initial, 'classic');
     assert.strictEqual(document.documentElement.getAttribute('data-theme'), 'classic');
-    assert.strictEqual(document.querySelector('meta[name="theme-color"]').getAttribute('content'), '#141D21');
+    assert.strictEqual(document.querySelector('meta[name="theme-color"]').getAttribute('content'), '#0B0E14');
 
     // Invalid theme inputs normalize back to classic
     global.localStorage.setItem(ThemeManager.STORAGE_KEY, 'unknown_theme');

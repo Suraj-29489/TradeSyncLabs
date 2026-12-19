@@ -3,33 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Privacy Policy — TradeFourge</title>
-  <meta name="description" content="Read TradeFourge's Privacy Policy detailing Google OAuth 2.0 authentication, drive.file Google Drive synchronization, Fourge AI (Google Gemini) data handling, browser storage, security controls, and user rights.">
+  <title>Privacy Policy — TradeSync</title>
+  <meta name="description" content="Read TradeSync' Privacy Policy detailing Google OAuth 2.0 authentication, drive.file Google Drive synchronization, browser storage, security controls, and user rights.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://tradefourge.vercel.app/privacy-policy">
 
   <!-- Open Graph Metadata -->
-  <meta property="og:site_name" content="TradeFourge">
+  <meta property="og:site_name" content="TradeSync">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Privacy Policy — TradeFourge">
-  <meta property="og:description" content="How TradeFourge handles your account identity, Google Drive trading journal storage (drive.file), Fourge AI prompts, local browser caching, and security controls.">
+  <meta property="og:title" content="Privacy Policy — TradeSync">
+  <meta property="og:description" content="How TradeSync handles your account identity, Google Drive trading journal storage (drive.file), local browser caching, and security controls.">
   <meta property="og:url" content="https://tradefourge.vercel.app/privacy-policy">
 
   <!-- Icons & Theme Color -->
-  <meta name="theme-color" content="#141D21">
-  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <meta name="theme-color" content="#0B0E14">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <meta property="og:image" content="assets/icons/logo.png">
 
-  <!-- Google Fonts matching TradeFourge Typography -->
+  <!-- Google Fonts matching TradeSync Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Pre-paint Theme Sync (Classic / Midnight / Light) without Dashboard JS -->
+  <!-- Pre-paint Theme Sync (Obsidian / Midnight / Light / Teddy) without Dashboard JS -->
   <script>
     (function () {
-      var VALID = { classic: '#141D21', midnight: '#0B1218', light: '#F1F5F9' };
+      var VALID = { classic: '#0B0E14', midnight: '#0B1218', light: '#F1F5F9', teddy: '#E6D5C1' };
       var theme = 'classic';
       try {
         var raw = localStorage.getItem('tradefourge_theme');
@@ -41,6 +42,7 @@
           }
         }
         var norm = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+        if (norm === 'candlebook') norm = 'teddy';
         if (VALID[norm]) theme = norm;
       } catch (e) {}
       document.documentElement.setAttribute('data-theme', theme);
@@ -55,25 +57,26 @@
   <!-- Sticky Navigation Header -->
   <header class="legal-header">
     <div class="legal-header-inner">
-      <a href="/" class="legal-brand" aria-label="TradeFourge Home">
+      <a href="/" class="legal-brand" aria-label="TradeSync Home">
         <div class="legal-logo-icon" aria-hidden="true">
-          <img src="assets/icons/logo.png" alt="" class="logo-icon-img" width="34" height="34">
+          <img src="assets/icons/logo.png" alt="TradeSync logo" class="logo-icon-img" width="34" height="34">
         </div>
-        <span class="legal-brand-name">TRADE<span class="legal-brand-accent">FOURGE</span></span>
+        <span class="legal-brand-name">TRADE<span class="legal-brand-accent">SYNC</span></span>
       </a>
 
       <div class="legal-header-actions">
         <div class="legal-theme-switcher" role="group" aria-label="Theme selection">
-          <button type="button" class="legal-theme-btn" data-legal-theme="classic">Classic</button>
+          <button type="button" class="legal-theme-btn" data-legal-theme="classic">Obsidian</button>
           <button type="button" class="legal-theme-btn" data-legal-theme="midnight">Midnight</button>
           <button type="button" class="legal-theme-btn" data-legal-theme="light">Light</button>
+          <button type="button" class="legal-theme-btn" data-legal-theme="teddy">Teddy</button>
         </div>
         <a href="/terms-of-service" class="legal-nav-pill">Terms of Service</a>
         <a href="/" class="legal-return-btn" id="returnToAppTopBtn">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
-          <span>Return to TradeFourge</span>
+          <span>Return to TradeSync</span>
         </a>
       </div>
     </div>
@@ -83,22 +86,22 @@
     <!-- Hero Header -->
     <section class="legal-hero">
       <div class="legal-doc-eyebrow">PUBLIC LEGAL NOTICE &bull; PRIVACY POLICY</div>
-      <h1 class="legal-title">TradeFourge Privacy Policy</h1>
+      <h1 class="legal-title">TradeSync Privacy Policy</h1>
       <p class="legal-subtitle">
-        This Privacy Policy explains accurately and transparently what information TradeFourge collects, how Google Sign-In, Google Drive (<code>drive.file</code>), Fourge AI (Google Gemini), and local browser storage operate in practice, and how you control or revoke access to your data.
+        This Privacy Policy explains accurately and transparently what information TradeSync collects, how Google Sign-In, Google Drive (<code>drive.file</code>), and local browser storage operate in practice, and how you control or revoke access to your data.
       </p>
       <div class="legal-meta-bar">
         <span class="legal-meta-item">
           <span class="legal-meta-label">Last Updated</span>
-          <strong>November 9, 2026</strong>
+          <strong>December 19, 2026</strong>
         </span>
         <span class="legal-meta-item">
           <span class="legal-meta-label">Effective Date</span>
-          <strong>November 9, 2026</strong>
+          <strong>December 19, 2026</strong>
         </span>
         <span class="legal-meta-item">
           <span class="legal-meta-label">Service URL</span>
-          <a href="https://tradefourge.vercel.app">https://tradefourge.vercel.app</a>
+          <a href="/">TradeSync (web app)</a>
         </span>
         <span class="legal-meta-item">
           <span class="legal-meta-label">Related</span>
@@ -109,9 +112,10 @@
       <div class="legal-mobile-theme-row">
         <span class="legal-meta-label">Appearance</span>
         <div class="legal-theme-switcher" role="group" aria-label="Theme selection mobile">
-          <button type="button" class="legal-theme-btn" data-legal-theme="classic">Classic</button>
+          <button type="button" class="legal-theme-btn" data-legal-theme="classic">Obsidian</button>
           <button type="button" class="legal-theme-btn" data-legal-theme="midnight">Midnight</button>
           <button type="button" class="legal-theme-btn" data-legal-theme="light">Light</button>
+          <button type="button" class="legal-theme-btn" data-legal-theme="teddy">Teddy</button>
         </div>
       </div>
     </section>
@@ -119,7 +123,7 @@
     <!-- Mobile Table of Contents -->
     <details class="legal-mobile-toc">
       <summary>
-        <span>Table of Contents (14 Sections)</span>
+        <span>Table of Contents (13 Sections)</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
@@ -130,16 +134,15 @@
           <li><a class="legal-toc-link" href="#section-2">2. Google Sign-In &amp; OAuth 2.0</a></li>
           <li><a class="legal-toc-link" href="#section-3">3. Google Drive Integration</a></li>
           <li><a class="legal-toc-link" href="#section-4">4. Google API Permissions &amp; Scopes</a></li>
-          <li><a class="legal-toc-link" href="#section-5">5. Fourge AI &amp; Gemini API</a></li>
-          <li><a class="legal-toc-link" href="#section-6">6. Browser Storage &amp; Cloud Sync</a></li>
-          <li><a class="legal-toc-link" href="#section-7">7. Security &amp; Access Controls</a></li>
-          <li><a class="legal-toc-link" href="#section-8">8. Third-Party Services</a></li>
-          <li><a class="legal-toc-link" href="#section-9">9. Retention, Backups &amp; Deletion</a></li>
-          <li><a class="legal-toc-link" href="#section-10">10. Disconnect &amp; Revoke Access</a></li>
-          <li><a class="legal-toc-link" href="#section-11">11. Your Rights &amp; Data Requests</a></li>
-          <li><a class="legal-toc-link" href="#section-12">12. Children&apos;s Privacy</a></li>
-          <li><a class="legal-toc-link" href="#section-13">13. Changes to This Policy</a></li>
-          <li><a class="legal-toc-link" href="#section-14">14. Contact Information</a></li>
+          <li><a class="legal-toc-link" href="#section-5">5. Browser Storage &amp; Cloud Sync</a></li>
+          <li><a class="legal-toc-link" href="#section-6">6. Security &amp; Access Controls</a></li>
+          <li><a class="legal-toc-link" href="#section-7">7. Third-Party Services</a></li>
+          <li><a class="legal-toc-link" href="#section-8">8. Retention, Backups &amp; Deletion</a></li>
+          <li><a class="legal-toc-link" href="#section-9">9. Disconnect &amp; Revoke Access</a></li>
+          <li><a class="legal-toc-link" href="#section-10">10. Your Rights &amp; Data Requests</a></li>
+          <li><a class="legal-toc-link" href="#section-11">11. Children&apos;s Privacy</a></li>
+          <li><a class="legal-toc-link" href="#section-12">12. Changes to This Policy</a></li>
+          <li><a class="legal-toc-link" href="#section-13">13. Contact Information</a></li>
         </ul>
       </div>
     </details>
@@ -153,21 +156,20 @@
           <li><a class="legal-toc-link" href="#section-2">2. Google Sign-In &amp; OAuth 2.0</a></li>
           <li><a class="legal-toc-link" href="#section-3">3. Google Drive Integration</a></li>
           <li><a class="legal-toc-link" href="#section-4">4. Google API Permissions &amp; Scopes</a></li>
-          <li><a class="legal-toc-link" href="#section-5">5. Fourge AI &amp; Gemini API</a></li>
-          <li><a class="legal-toc-link" href="#section-6">6. Browser Storage &amp; Cloud Sync</a></li>
-          <li><a class="legal-toc-link" href="#section-7">7. Security &amp; Access Controls</a></li>
-          <li><a class="legal-toc-link" href="#section-8">8. Third-Party Services</a></li>
-          <li><a class="legal-toc-link" href="#section-9">9. Retention, Backups &amp; Deletion</a></li>
-          <li><a class="legal-toc-link" href="#section-10">10. Disconnect &amp; Revoke Access</a></li>
-          <li><a class="legal-toc-link" href="#section-11">11. Your Rights &amp; Data Requests</a></li>
-          <li><a class="legal-toc-link" href="#section-12">12. Children&apos;s Privacy</a></li>
-          <li><a class="legal-toc-link" href="#section-13">13. Changes to This Policy</a></li>
-          <li><a class="legal-toc-link" href="#section-14">14. Contact Information</a></li>
+          <li><a class="legal-toc-link" href="#section-5">5. Browser Storage &amp; Cloud Sync</a></li>
+          <li><a class="legal-toc-link" href="#section-6">6. Security &amp; Access Controls</a></li>
+          <li><a class="legal-toc-link" href="#section-7">7. Third-Party Services</a></li>
+          <li><a class="legal-toc-link" href="#section-8">8. Retention, Backups &amp; Deletion</a></li>
+          <li><a class="legal-toc-link" href="#section-9">9. Disconnect &amp; Revoke Access</a></li>
+          <li><a class="legal-toc-link" href="#section-10">10. Your Rights &amp; Data Requests</a></li>
+          <li><a class="legal-toc-link" href="#section-11">11. Children&apos;s Privacy</a></li>
+          <li><a class="legal-toc-link" href="#section-12">12. Changes to This Policy</a></li>
+          <li><a class="legal-toc-link" href="#section-13">13. Contact Information</a></li>
         </ul>
         <div class="legal-toc-divider"></div>
         <div class="legal-toc-actions">
           <a href="/terms-of-service" class="legal-nav-pill">Read Terms of Service</a>
-          <a href="/" class="legal-return-btn">Return to TradeFourge</a>
+          <a href="/" class="legal-return-btn">Return to TradeSync</a>
         </div>
       </aside>
 
@@ -176,10 +178,10 @@
         <section class="legal-section" id="section-1">
           <h2>1. Information We Collect and Process</h2>
           <p>
-            TradeFourge (operated by <span data-config-field="operatorName"><span class="legal-placeholder">[OPERATOR_NAME]</span></span>) is a personal trading journal, performance analytics dashboard, and AI strategy assistant. Unlike traditional cloud SaaS platforms, TradeFourge does <strong>not</strong> operate a central user trade database—your trading records live in your browser&apos;s storage and, when you connect Google Sign-In, in your own Google Drive.
+            TradeSync (operated by <span data-config-field="operatorName">TSL (TradeSync Labs)</span>) is a personal trading journal and performance analytics dashboard. Unlike traditional cloud SaaS platforms, TradeSync does <strong>not</strong> operate a central user trade database—your trading records live in your browser&apos;s storage and, when you connect Google Sign-In, in your own Google Drive.
           </p>
           <p>
-            Depending on which features you use, TradeFourge processes the following categories of information:
+            Depending on which features you use, TradeSync processes the following categories of information:
           </p>
           <ul>
             <li>
@@ -192,10 +194,7 @@
               <strong>Trading Records &amp; Imports:</strong> Trade entries you add manually or import from broker CSV, HTML, or Excel (XLSX) statements, including ticket or position identifiers, instrument symbols, trade side (<code>buy</code>/<code>sell</code>), lot volume, open/close timestamps, entry/exit prices, stop-loss and take-profit prices, commissions, swaps, realized P&amp;L, close reasons, and deletion tombstones (<code>deletedUids</code>).
             </li>
             <li>
-              <strong>Journal Entries, Playbooks &amp; Preferences:</strong> Your written notes, trading discipline checklist rules, display currency (<code>USD</code> or <code>INR</code>), starting account capital, selected theme (<code>classic</code>, <code>midnight</code>, or <code>light</code>), sidebar collapse state, and local simulated MT5 session state (<code>tradefourge_mt5_session</code>).
-            </li>
-            <li>
-              <strong>AI Chat Prompts &amp; Usage Counters:</strong> Your Fourge AI conversation messages (stored locally in <code>tradefourge_bot_chat_history</code>), selected Gemini model, AI mode preference (<code>online</code> or <code>offline</code>), any optional Gemini API key you manually enter into browser storage (<code>fourge_gemini_api_key</code>), and aggregate server token counters (<code>inputTokens</code>, <code>outputTokens</code>, <code>usedTokens</code>).
+              <strong>Display &amp; Workspace Preferences:</strong> Display currency (<code>USD</code> or <code>INR</code>), starting account capital, selected theme (<code>classic</code> (Obsidian), <code>midnight</code>, <code>light</code>, or <code>teddy</code>), and sidebar collapse state.
             </li>
             <li>
               <strong>Technical Request Metadata:</strong> Standard HTTP request metadata (such as IP address, user-agent, request path, and timestamps) processed transiently by Vercel hosting infrastructure and serverless function logs when serving pages or executing <code>/api/*</code> routes.
@@ -204,7 +203,7 @@
           <div class="legal-callout warning">
             <div class="legal-callout-title">Your Responsibility for Trading Data</div>
             <div>
-              You are solely responsible for the accuracy, legality, privacy hygiene, and independent backup of the broker statements, trade records, and journal notes you upload or store through TradeFourge. Do not paste brokerage passwords, banking PINs, tax IDs, or unrelated sensitive personal records into notes or AI prompts.
+              You are solely responsible for the accuracy, legality, privacy hygiene, and independent backup of the broker statements and trade records you upload or store through TradeSync. Do not upload brokerage passwords, banking PINs, tax IDs, or unrelated sensitive personal records.
             </div>
           </div>
         </section>
@@ -212,7 +211,7 @@
         <section class="legal-section" id="section-2">
           <h2>2. Google Sign-In and OAuth 2.0 Authentication</h2>
           <p>
-            When you click <strong>Continue with Google</strong> or <strong>Sign up with Google</strong>, TradeFourge initiates a server-side <strong>OAuth 2.0 Authorization Code flow with PKCE</strong> (<code>S256</code> code challenge) via <code>/api/auth/google</code> (and <code>/api/drive/authorize</code> for re-authorization).
+            When you click <strong>Continue with Google</strong> or <strong>Sign up with Google</strong>, TradeSync initiates a server-side <strong>OAuth 2.0 Authorization Code flow with PKCE</strong> (<code>S256</code> code challenge) via <code>/api/auth/google</code> (and <code>/api/drive/authorize</code> for re-authorization).
           </p>
           <ul>
             <li>A short-lived cryptographic CSRF <code>state</code> parameter and PKCE verifier are sealed in an <code>HttpOnly</code> cookie (<code>tf_oauth_tx</code>, expiring after 10 minutes) before redirecting you to Google&apos;s authorization screen.</li>
@@ -224,7 +223,7 @@
         <section class="legal-section" id="section-3">
           <h2>3. Google Drive Integration</h2>
           <p>
-            When authenticated with Google, TradeFourge uses your personal Google Drive as your cloud storage location rather than storing your trading ledger in a shared TradeFourge server database.
+            When authenticated with Google, TradeSync uses your personal Google Drive as your cloud storage location rather than storing your trading ledger in a shared TradeSync server database.
           </p>
           <p>
             All Drive requests are executed server-side through <code>/api/drive/*</code> endpoints using your sealed session cookie, organizing data exclusively under your personal folder hierarchy:
@@ -239,40 +238,40 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><code>My Drive / TradeFourge / User Data/</code></td>
-                  <td>Primary synced JSON files for your trades ledger, deletion tombstones, journal notes, discipline checklist rules, display preferences (currency, starting capital), and local MT5 workspace state.</td>
+                  <td><code>My Drive / TradeSync Labs / User Data/</code></td>
+                  <td>Primary synced JSON files for your trades ledger, deletion tombstones, and display preferences (currency, starting capital).</td>
                 </tr>
                 <tr>
-                  <td><code>My Drive / TradeFourge / Backups/</code></td>
+                  <td><code>My Drive / TradeSync Labs / Backups/</code></td>
                   <td>Automatic safety snapshots created before cloud restores/merges and manual backups initiated by you from Settings.</td>
                 </tr>
                 <tr>
-                  <td><code>My Drive / TradeFourge / Exports/</code></td>
+                  <td><code>My Drive / TradeSync Labs / Exports/</code></td>
                   <td>Exported report or ledger files written to your Drive when you trigger cloud export actions.</td>
                 </tr>
                 <tr>
-                  <td><code>My Drive / TradeFourge / Database/</code> (Legacy Read Only)</td>
-                  <td>If you used an earlier version of TradeFourge that stored files inside <code>Database/</code>, TradeFourge checks that folder strictly for backwards-compatible migration reads.</td>
+                  <td><code>My Drive / TradeSync Labs / Database/</code> (Legacy Read Only)</td>
+                  <td>If you used an earlier version of TradeSync that stored files inside <code>Database/</code>, TradeSync checks that folder strictly for backwards-compatible migration reads.</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            When multiple devices sync to the same Google account, TradeFourge uses optimistic revision checks and three-way merging with deletion tombstones so additions, edits, and deletions synchronize consistently across sessions.
+            When multiple devices sync to the same Google account, TradeSync uses optimistic revision checks and three-way merging with deletion tombstones so additions, edits, and deletions synchronize consistently across sessions.
           </p>
         </section>
 
         <section class="legal-section" id="section-4">
           <h2>4. Google API Permissions and OAuth Scopes</h2>
           <p>
-            TradeFourge follows the principle of least privilege and never requests broader Google permissions than the application requires. During Google Sign-In, TradeFourge requests only the following four OAuth scopes:
+            TradeSync follows the principle of least privilege and never requests broader Google permissions than the application requires. During Google Sign-In, TradeSync requests only the following four OAuth scopes:
           </p>
           <div class="legal-table-wrap">
             <table class="legal-table">
               <thead>
                 <tr>
                   <th>OAuth Scope</th>
-                  <th>Why TradeFourge Requests It</th>
+                  <th>Why TradeSync Requests It</th>
                 </tr>
               </thead>
               <tbody>
@@ -286,75 +285,48 @@
                 </tr>
                 <tr>
                   <td><code>profile</code></td>
-                  <td>Displays your name and Google profile avatar in the TradeFourge header, account dropdown, and Settings screen.</td>
+                  <td>Displays your name and Google profile avatar in the TradeSync header, account dropdown, and Settings screen.</td>
                 </tr>
                 <tr>
                   <td><code>https://www.googleapis.com/auth/drive.file</code></td>
-                  <td>Grants per-file access <strong>only</strong> to folders and JSON files created or opened by TradeFourge inside <code>My Drive / TradeFourge</code>.</td>
+                  <td>Grants per-file access <strong>only</strong> to folders and JSON files created or opened by TradeSync inside <code>My Drive / TradeSync Labs</code>.</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            TradeFourge does <strong>not</strong> request broad Google Drive scopes such as full-drive read/write (<code>.../auth/drive</code>) or read-only all-files access (<code>.../auth/drive.readonly</code>), and cannot view, list, or edit unrelated documents, photos, or spreadsheets stored elsewhere in your Google Drive. Because cloud journal sync is core to Google Sign-In, the backend rejects sign-in if the <code>drive.file</code> permission is declined and immediately revokes any under-scoped token.
+            TradeSync does <strong>not</strong> request broad Google Drive scopes such as full-drive read/write (<code>.../auth/drive</code>) or read-only all-files access (<code>.../auth/drive.readonly</code>), and cannot view, list, or edit unrelated documents, photos, or spreadsheets stored elsewhere in your Google Drive. Because cloud journal sync is core to Google Sign-In, the backend rejects sign-in if the <code>drive.file</code> permission is declined and immediately revokes any under-scoped token.
           </p>
           <div class="legal-callout verified">
             <div class="legal-callout-title">Google API Services User Data Policy &amp; Limited Use Disclosure</div>
             <div>
-              TradeFourge&apos;s use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Google user data accessed through Google Sign-In and <code>drive.file</code> is used solely to provide and maintain your user-facing trading journal, cloud synchronization, backup, and account interface features—never for advertising, data brokerage, or training third-party AI models on your Google Drive contents.
+              TradeSync&apos; use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Google user data accessed through Google Sign-In and <code>drive.file</code> is used solely to provide and maintain your user-facing trading journal, cloud synchronization, backup, and account interface features—never for advertising, data brokerage, or training third-party AI models on your Google Drive contents.
             </div>
           </div>
         </section>
 
         <section class="legal-section" id="section-5">
-          <h2>5. Fourge AI and Google Gemini API Integration</h2>
+          <h2>5. Local Browser Storage, Offline Caching, and Cloud Sync</h2>
           <p>
-            TradeFourge&apos;s Fourge AI assistant operates in two user-selectable modes:
+            TradeSync stores operational state locally in your browser so charts, reports, and offline editing remain fast even without an internet connection:
           </p>
           <ul>
             <li>
-              <strong>Offline Mode (AI OFF):</strong> Uses the built-in local analytical engine (<code>offline-strategy-engine.js</code>) inside your browser. No prompts or trading metrics leave your device in Offline Mode.
+              <strong>Browser <code>localStorage</code> &amp; <code>sessionStorage</code>:</strong> Signed-out mode stores journal data under standard <code>tradefourge_*</code> keys. When signed into Google, data is isolated under an account-specific hash prefix derived from your Google <code>sub</code> (<code>tradefourge_acct_&lt;hash&gt;_*</code>) so multiple Google accounts used in the same browser never mix trade histories. Public non-secret Google profile metadata and UI preferences (theme, currency, sidebar collapse state) are also kept locally. If you uncheck &ldquo;Remember me&rdquo; (or pass <code>remember=0</code>), the UI session state stays in <code>sessionStorage</code> (<code>tradefourge_auth_session_tmp</code>) rather than persistent <code>localStorage</code>.
             </li>
             <li>
-              <strong>Online Mode (AI ON):</strong> When you submit a question in Online Mode, your browser sends your prompt—together with a structured trading performance summary derived from your active dataset—to TradeFourge&apos;s server endpoint (<code>/api/strategy-bot</code>, up to 50,000 characters per payload, plus an optional <code>previous_interaction_id</code> for multi-turn continuity).
+              <strong>First-Login Safe Migration:</strong> Signing into a Google account does not automatically overwrite or delete pre-existing signed-out local data; TradeSync prompts you whether to migrate, merge, use cloud data, or keep signed-out storage separate.
+            </li>
+            <li>
+              <strong>PWA Service Worker Cache (<code>sw.js</code>):</strong> If registered by your browser, TradeSync&apos; service worker caches static frontend files (HTML, CSS, JS, icons, manifest) and third-party stylesheet/chart scripts for offline availability. It explicitly bypasses caching for all <code>/api/*</code> routes, <code>accounts.google.com</code>, <code>googleapis.com</code>, and <code>googleusercontent.com</code> traffic.
             </li>
           </ul>
-          <h3>What Trading Context May Be Sent to Google Gemini in Online Mode</h3>
-          <p>
-            To answer data-driven performance questions, the Online Mode system prompt assembled on your device includes:
-          </p>
-          <ul>
-            <li>Aggregate metrics (total trade count, net P&amp;L, gross profit/loss, win rate, profit factor, average win/loss, risk-to-reward ratio, drawdown, win/loss streaks, long/short breakdown, average hold times, and active display currency).</li>
-            <li>Per-symbol performance summary and weekday P&amp;L totals.</li>
-            <li>Details of up to your top 5 best trades, top 5 worst trades, and 10 most recent executions (ticket number, symbol, buy/sell side, P&amp;L, open timestamp, and hold duration).</li>
-          </ul>
-          <p>
-            The <code>/api/strategy-bot</code> route forwards this payload over HTTPS to Google&apos;s Generative Language / Gemini API (<code>generativelanguage.googleapis.com</code>) using configured server API keys. Under fallback conditions (for example, opening the app locally via <code>file://</code> or when the server proxy is unavailable or unconfigured), the browser may attempt a direct request to Google Gemini if a Gemini API key is configured. Once transmitted to Google Gemini, Google processes the prompt under Google&apos;s own API terms and privacy policies. You can toggle Online AI off at any time directly inside the Fourge AI view.
-          </p>
         </section>
 
         <section class="legal-section" id="section-6">
-          <h2>6. Local Browser Storage, Offline Caching, and Cloud Sync</h2>
+          <h2>6. Data Security, Session Handling, and Access Controls</h2>
           <p>
-            TradeFourge stores operational state locally in your browser so charts, reports, and offline editing remain fast even without an internet connection:
-          </p>
-          <ul>
-            <li>
-              <strong>Browser <code>localStorage</code> &amp; <code>sessionStorage</code>:</strong> Signed-out mode stores journal data under standard <code>tradefourge_*</code> keys. When signed into Google, data is isolated under an account-specific hash prefix derived from your Google <code>sub</code> (<code>tradefourge_acct_&lt;hash&gt;_*</code>) so multiple Google accounts used in the same browser never mix trade histories. Public non-secret Google profile metadata and UI preferences (theme, currency, sidebar collapse state, AI chat history, token usage cache) are also kept locally. If you uncheck &ldquo;Remember me&rdquo; (or pass <code>remember=0</code>), the UI session state stays in <code>sessionStorage</code> (<code>tradefourge_auth_session_tmp</code>) rather than persistent <code>localStorage</code>.
-            </li>
-            <li>
-              <strong>First-Login Safe Migration:</strong> Signing into a Google account does not automatically overwrite or delete pre-existing signed-out local data; TradeFourge prompts you whether to migrate, merge, use cloud data, or keep signed-out storage separate.
-            </li>
-            <li>
-              <strong>PWA Service Worker Cache (<code>sw.js</code>):</strong> If registered by your browser, TradeFourge&apos;s service worker caches static frontend files (HTML, CSS, JS, icons, manifest) and third-party stylesheet/chart scripts for offline availability. It explicitly bypasses caching for all <code>/api/*</code> routes, <code>accounts.google.com</code>, <code>googleapis.com</code>, and <code>googleusercontent.com</code> traffic.
-            </li>
-          </ul>
-        </section>
-
-        <section class="legal-section" id="section-7">
-          <h2>7. Data Security, Session Handling, and Access Controls</h2>
-          <p>
-            We describe only the technical safeguards verified directly in TradeFourge&apos;s source code:
+            We describe only the technical safeguards verified directly in TradeSync&apos; source code:
           </p>
           <ul>
             <li>
@@ -371,24 +343,24 @@
             <div class="legal-callout-title">Transparent Security Scope &amp; Non-Claims</div>
             <div>
               <ul>
-                <li><strong>Drive Storage Format:</strong> Journal files saved in <code>My Drive / TradeFourge</code> are stored as standard JSON protected by HTTPS in transit and your own Google Account security/permissions—they are not encrypted with a separate client-side zero-knowledge vault key.</li>
-                <li><strong>No Claimed Certifications:</strong> TradeFourge has not undergone formal external security audits, penetration testing certifications, SOC 2, or ISO 27001 attestation. Overall protection relies on HTTPS/TLS, Google Account security (such as 2-Step Verification), server environment secrets, and the physical/OS security of your browser device.</li>
+                <li><strong>Drive Storage Format:</strong> Journal files saved in <code>My Drive / TradeSync Labs</code> are stored as standard JSON protected by HTTPS in transit and your own Google Account security/permissions—they are not encrypted with a separate client-side zero-knowledge vault key.</li>
+                <li><strong>No Claimed Certifications:</strong> TradeSync has not undergone formal external security audits, penetration testing certifications, SOC 2, or ISO 27001 attestation. Overall protection relies on HTTPS/TLS, Google Account security (such as 2-Step Verification), server environment secrets, and the physical/OS security of your browser device.</li>
               </ul>
             </div>
           </div>
         </section>
 
-        <section class="legal-section" id="section-8">
-          <h2>8. Third-Party Services</h2>
+        <section class="legal-section" id="section-7">
+          <h2>7. Third-Party Services</h2>
           <p>
-            TradeFourge relies on the following external infrastructure and service providers depending on which features are active:
+            TradeSync relies on the following external infrastructure and service providers depending on which features are active:
           </p>
           <div class="legal-table-wrap">
             <table class="legal-table">
               <thead>
                 <tr>
                   <th>Third-Party Service</th>
-                  <th>Role in TradeFourge</th>
+                  <th>Role in TradeSync</th>
                   <th>Data Shared / Processed</th>
                 </tr>
               </thead>
@@ -400,13 +372,8 @@
                 </tr>
                 <tr>
                   <td><strong>Google Drive API v3</strong></td>
-                  <td>Per-user journal persistence, backups, and exports in <code>My Drive / TradeFourge</code>.</td>
-                  <td>Only JSON journal/settings/backup/export files created under TradeFourge&apos;s folder via <code>drive.file</code>.</td>
-                </tr>
-                <tr>
-                  <td><strong>Google Gemini API</strong></td>
-                  <td>Optional Online AI Mode analysis inside Fourge AI.</td>
-                  <td>User prompt text and summarized/recent trade context sent when Online Mode is active.</td>
+                  <td>Per-user journal persistence, backups, and exports in <code>My Drive / TradeSync Labs</code>.</td>
+                  <td>Only JSON journal/settings/backup/export files created under TradeSync&apos; folder via <code>drive.file</code>.</td>
                 </tr>
                 <tr>
                   <td><strong>Vercel Inc.</strong></td>
@@ -421,83 +388,77 @@
               </tbody>
             </table>
           </div>
-          <p>
-            <strong>Note on MetaTrader 5 (MT5) Sync Module:</strong> The MT5 Sync page inside TradeFourge is currently a client-side workspace/simulator and sample history importer (<code>js/mt5.js</code>). Entering values into that form stores session state locally in your browser (and in your Drive backup if cloud sync is active) and does <strong>not</strong> transmit credentials to live MetaQuotes or third-party broker servers.
-          </p>
         </section>
 
-        <section class="legal-section" id="section-9">
-          <h2>9. Data Retention, Backup, Restoration, and Deletion</h2>
+        <section class="legal-section" id="section-8">
+          <h2>8. Data Retention, Backup, Restoration, and Deletion</h2>
           <ul>
             <li>
-              <strong>Local Browser Data:</strong> Trade records, notes, settings, and AI chat history persist in browser storage until you purge them via Settings (&ldquo;Purge All Trades&rdquo;), the sidebar (&ldquo;Clear Data&rdquo;), Fourge AI (&ldquo;Reset Chat&rdquo;), or clearing your browser&apos;s site data.
+              <strong>Local Browser Data:</strong> Trade records and settings persist in browser storage until you purge them via Settings (&ldquo;Purge All Trades&rdquo;), the sidebar (&ldquo;Clear Data&rdquo;), or clearing your browser&apos;s site data.
             </li>
             <li>
-              <strong>Google Drive Files &amp; Backups:</strong> Files inside <code>My Drive / TradeFourge / User Data/</code>, <code>Backups/</code>, and <code>Exports/</code> remain in your personal Google Drive under your control until you delete them in Google Drive or overwrite them from Settings. Automatic safety snapshots created prior to restores/merges stay available in <code>Backups/</code> for manual restoration.
+              <strong>Google Drive Files &amp; Backups:</strong> Files inside <code>My Drive / TradeSync Labs / User Data/</code>, <code>Backups/</code>, and <code>Exports/</code> remain in your personal Google Drive under your control until you delete them in Google Drive or overwrite them from Settings. Automatic safety snapshots created prior to restores/merges stay available in <code>Backups/</code> for manual restoration.
             </li>
             <li>
               <strong>Session Cookies:</strong> OAuth transaction cookies (<code>tf_oauth_tx</code>) expire after 10 minutes. Session cookies (<code>tf_sess</code>) expire after 24 hours by default or up to 30 days when &ldquo;Remember me&rdquo; is selected, or immediately upon Sign Out.
             </li>
-            <li>
-              <strong>Server Aggregate AI Telemetry:</strong> Server usage tracking (<code>usage.json</code> / temporary runtime file) retains cumulative prompt/output token counts across server Gemini API slots to monitor quota thresholds and does not store your prompt text or trade dataset.
-            </li>
           </ul>
         </section>
 
-        <section class="legal-section" id="section-10">
-          <h2>10. How to Disconnect Google and Revoke Access</h2>
+        <section class="legal-section" id="section-9">
+          <h2>9. How to Disconnect Google and Revoke Access</h2>
           <p>
-            You may disconnect your Google account and revoke TradeFourge&apos;s permissions at any time using two straightforward steps:
+            You may disconnect your Google account and revoke TradeSync&apos; permissions at any time using two straightforward steps:
           </p>
           <ol>
             <li>
-              <strong>Sign Out inside TradeFourge:</strong> Click your profile avatar in the top-right header (or open <strong>Settings &rarr; Google Account &amp; Google Drive Cloud Storage</strong>) and click <strong>Sign Out</strong>. TradeFourge calls <code>/api/auth/logout</code>, sends a revocation request to Google&apos;s OAuth <code>/revoke</code> endpoint for your active session token, marks the session revoked, clears <code>HttpOnly</code> session cookies, and switches your browser back to anonymous local mode without erasing existing files stored in your Google Drive.
+              <strong>Sign Out inside TradeSync:</strong> Click your profile avatar in the top-right header (or open <strong>Settings &rarr; Google Account &amp; Google Drive Cloud Storage</strong>) and click <strong>Sign Out</strong>. TradeSync calls <code>/api/auth/logout</code>, sends a revocation request to Google&apos;s OAuth <code>/revoke</code> endpoint for your active session token, marks the session revoked, clears <code>HttpOnly</code> session cookies, and switches your browser back to anonymous local mode without erasing existing files stored in your Google Drive.
             </li>
             <li>
-              <strong>Revoke Access directly in Google Account Settings:</strong> Visit <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account &rarr; Third-party apps &amp; services</a>, select <strong>TradeFourge</strong>, and click <strong>Remove all connections you have with TradeFourge</strong>. To remove cloud copies permanently, delete the <code>TradeFourge</code> folder in your Google Drive (and empty Google Drive Trash if desired).
+              <strong>Revoke Access directly in Google Account Settings:</strong> Visit <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account &rarr; Third-party apps &amp; services</a>, select <strong>TradeSync</strong>, and click <strong>Remove all connections you have with TradeSync</strong>. To remove cloud copies permanently, delete the <code>TradeSync Labs</code> folder in your Google Drive (and empty Google Drive Trash if desired).
             </li>
           </ol>
         </section>
 
-        <section class="legal-section" id="section-11">
-          <h2>11. User Rights and Assistance Requests</h2>
+        <section class="legal-section" id="section-10">
+          <h2>10. User Rights and Assistance Requests</h2>
           <p>
             Depending on your jurisdiction (including frameworks such as GDPR or CCPA/CPRA where applicable), you may have rights to access, export, correct, or delete personal information and withdraw consent:
           </p>
           <ul>
-            <li><strong>Access &amp; Portability:</strong> Export your complete local ledger anytime via <strong>Settings &rarr; Export Full Trade Ledger (JSON)</strong> or CSV/PDF exports in the <strong>Reports</strong> view, or download JSON files directly from <code>My Drive / TradeFourge</code>.</li>
+            <li><strong>Access &amp; Portability:</strong> Export your complete local ledger anytime via <strong>Settings &rarr; Export Full Trade Ledger (JSON)</strong> or CSV/PDF exports in the <strong>Reports</strong> view, or download JSON files directly from <code>My Drive / TradeSync Labs</code>.</li>
             <li><strong>Correction &amp; Deletion:</strong> Edit or delete individual trades inside Trade Log, clear local browser storage in Settings, revoke Google Drive permissions in your Google Account, or delete Drive files directly.</li>
-            <li><strong>Assistance:</strong> Because TradeFourge does not keep a central account database of user trade logs, self-service deletion in your browser and Google Drive immediately removes your stored trading journal. For privacy questions or server-side inquiry assistance, contact the support contact listed in Section 14.</li>
+            <li><strong>Assistance:</strong> Because TradeSync does not keep a central account database of user trade logs, self-service deletion in your browser and Google Drive immediately removes your stored trading journal. For privacy questions or server-side inquiry assistance, contact the support contact listed in Section 13.</li>
           </ul>
         </section>
 
-        <section class="legal-section" id="section-12">
-          <h2>12. Children&apos;s Privacy</h2>
+        <section class="legal-section" id="section-11">
+          <h2>11. Children&apos;s Privacy</h2>
           <p>
-            TradeFourge is designed for adult users and individuals legally permitted in their jurisdiction to evaluate financial trading performance. TradeFourge is not directed at children under the age of 13 (or under the applicable minimum age of digital consent in your country, such as 16 in certain jurisdictions), and we do not knowingly collect personal information from children. If you believe a minor has provided personal information to TradeFourge, please contact us so we can assist in removing any applicable session or support records.
+            TradeSync is designed for adult users and individuals legally permitted in their jurisdiction to evaluate financial trading performance. TradeSync is not directed at children under the age of 13 (or under the applicable minimum age of digital consent in your country, such as 16 in certain jurisdictions), and we do not knowingly collect personal information from children. If you believe a minor has provided personal information to TradeSync, please contact us so we can assist in removing any applicable session or support records.
+          </p>
+        </section>
+
+        <section class="legal-section" id="section-12">
+          <h2>12. Changes to This Privacy Policy</h2>
+          <p>
+            We may update this Privacy Policy from time to time to reflect feature updates, API changes, security improvements, or legal requirements. When changes are made, we update the <strong>Last Updated</strong> date at the top of this page. Continued use of TradeSync after updated terms take effect indicates your acceptance of the revised Privacy Policy.
           </p>
         </section>
 
         <section class="legal-section" id="section-13">
-          <h2>13. Changes to This Privacy Policy</h2>
-          <p>
-            We may update this Privacy Policy from time to time to reflect feature updates, API changes, security improvements, or legal requirements. When changes are made, we update the <strong>Last Updated</strong> date at the top of this page. Continued use of TradeFourge after updated terms take effect indicates your acceptance of the revised Privacy Policy.
-          </p>
-        </section>
-
-        <section class="legal-section" id="section-14">
-          <h2>14. Contact Information</h2>
+          <h2>13. Contact Information</h2>
           <p>
             If you have questions about this Privacy Policy, Google API permissions, or your data controls, please reach out using the support contact details below:
           </p>
           <div class="legal-contact-card">
             <div class="legal-contact-row">
               <span class="legal-contact-label">Application</span>
-              <strong>TradeFourge (<code>https://tradefourge.vercel.app</code>)</strong>
+              <strong>TradeSync</strong>
             </div>
             <div class="legal-contact-row">
               <span class="legal-contact-label">Operator / Owner</span>
-              <span data-config-field="operatorName"><span class="legal-placeholder">[OPERATOR_NAME]</span></span>
+              <span data-config-field="operatorName">TSL (TradeSync Labs)</span>
             </div>
             <div class="legal-contact-row">
               <span class="legal-contact-label">Support Email</span>
@@ -510,11 +471,11 @@
   </main>
 
   <footer class="legal-footer">
-    <span>TradeFourge &mdash; Trading Journal &amp; Performance Analytics</span>
+    <span style="display: inline-flex; align-items: center; gap: 8px;"><img src="assets/icons/logo.png" alt="" width="20" height="20" style="border-radius: 5px; object-fit: contain;">TradeSync &mdash; Trading Journal &amp; Performance Analytics</span>
     <nav class="legal-footer-links" aria-label="Legal footer links">
       <a href="/privacy-policy">Privacy Policy</a>
       <a href="/terms-of-service">Terms of Service</a>
-      <a href="/">Return to TradeFourge</a>
+      <a href="/">Return to TradeSync</a>
     </nav>
   </footer>
 
@@ -522,13 +483,15 @@
   <script>
     (function () {
       var THEME_META = {
-        classic: '#141D21',
+        classic: '#0B0E14',
         midnight: '#0B1218',
-        light: '#F1F5F9'
+        light: '#F1F5F9',
+        teddy: '#E6D5C1'
       };
 
       function normalizeTheme(val) {
         var cleaned = typeof val === 'string' ? val.trim().toLowerCase() : '';
+        if (cleaned === 'candlebook') cleaned = 'teddy';
         return THEME_META[cleaned] ? cleaned : 'classic';
       }
 

@@ -7,12 +7,6 @@
     },
     "api/drive.js": {
       "maxDuration": 30
-    },
-    "api/strategy-bot.js": {
-      "maxDuration": 30
-    },
-    "api/usage.js": {
-      "maxDuration": 30
     }
   },
   "rewrites": [
