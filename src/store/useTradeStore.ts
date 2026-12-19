@@ -198,6 +198,7 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
 
         // Background single-fetch hydration from Google Drive
         void get().syncWithDrive();
+        void get().fetchBackups();
         return;
       }
     } catch {
@@ -389,27 +390,67 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     if (!get().isAuthenticated) return;
     set({ cloudStatus: { ...get().cloudStatus, isCloudActive: true, status: 'syncing' } });
     try {
-      const res = await fetch('/api/drive/sync', { cache: 'no-store' });
-      const data = await res.json();
-      if (res.ok && data?.ok && Array.isArray(data?.data?.trades)) {
-        const { merged } = mergeTradesDeduplicated(get().trades, data.data.trades);
-        saveTradesToStorage(merged, get().user?.sub);
-        const { filteredTrades, metrics } = recompute(merged, get().selectedAccount, get().dateRange);
+      const res = await fetch('/api/drive/sync?mode=full', { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data?.ok) {
+        const msg = data?.message || data?.code || `HTTP ${res.status}`;
+        console.error('[TradeSync Drive Sync] Failed:', { status: res.status, code: data?.code, message: msg, data });
         set({
-          trades: merged,
-          filteredTrades,
-          metrics,
           cloudStatus: {
             isCloudActive: true,
-            status: 'synced',
-            lastSyncedAt: new Date().toISOString(),
+            status: res.status === 401 || res.status === 403 ? 'offline' : 'error',
+            lastError: msg,
           },
         });
+        get().showToast(`Drive sync failed: ${msg}`, 'error');
         return;
       }
-      set({ cloudStatus: { isCloudActive: true, status: 'synced', lastSyncedAt: new Date().toISOString() } });
-    } catch {
-      set({ cloudStatus: { isCloudActive: true, status: 'offline' } });
+
+      // Extract trades from API response (supports both data.trades[] and data.trades.trades[])
+      const remoteTrades: Trade[] = Array.isArray(data.trades)
+        ? data.trades
+        : Array.isArray(data.trades?.trades)
+          ? data.trades.trades
+          : Array.isArray(data.data?.trades)
+            ? data.data.trades
+            : [];
+
+      if (data.folderExists === false) {
+        console.warn('[TradeSync Drive Sync] No TradeFourge folder found in Google Drive yet.', data);
+      } else if (remoteTrades.length === 0) {
+        console.warn('[TradeSync Drive Sync] Folder exists but 0 trades returned from Drive.', {
+          folderExists: data.folderExists,
+          rootName: data.rootName,
+          legacySource: data.legacySource,
+          tradesType: typeof data.trades,
+        });
+      }
+
+      const { merged } = mergeTradesDeduplicated(get().trades, remoteTrades);
+      saveTradesToStorage(merged, get().user?.sub);
+      const { filteredTrades, metrics } = recompute(merged, get().selectedAccount, get().dateRange);
+
+      set({
+        trades: merged,
+        filteredTrades,
+        metrics,
+        cloudStatus: {
+          isCloudActive: true,
+          status: 'synced',
+          lastSyncedAt: new Date().toISOString(),
+        },
+      });
+    } catch (err) {
+      console.error('[TradeSync Drive Sync] Network or parse error:', err);
+      set({
+        cloudStatus: {
+          isCloudActive: true,
+          status: 'offline',
+          lastError: err instanceof Error ? err.message : 'Network error',
+        },
+      });
+      get().showToast('Drive sync failed: network error', 'error');
     }
   },
 
@@ -417,11 +458,24 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     if (!get().isAuthenticated) return;
     try {
       const res = await fetch('/api/drive/backups', { cache: 'no-store' });
-      const data = await res.json();
-      if (res.ok && Array.isArray(data?.backups)) {
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        console.error('[TradeSync Drive Backups] List failed:', {
+          status: res.status,
+          code: data?.code,
+          message: data?.message,
+        });
+        return;
+      }
+      if (Array.isArray(data.backups)) {
+        if (data.backups.length === 0) {
+          console.warn('[TradeSync Drive Backups] 0 backups returned from Drive.', { folderIds: data.folderIds });
+        }
         set({ backups: data.backups });
       }
-    } catch {}
+    } catch (err) {
+      console.error('[TradeSync Drive Backups] Network or parse error:', err);
+    }
   },
 
   async createBackup() {
@@ -430,13 +484,31 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
       const res = await fetch('/api/drive/backups', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'create', trades: get().trades }),
+        body: JSON.stringify({
+          action: 'create',
+          reason: 'manual',
+          snapshot: {
+            trades: get().trades,
+            journal: get().dayJournals,
+            settings: {
+              currency: get().currency,
+              startingCapital: get().startingCapital,
+              theme: get().theme,
+            },
+          },
+        }),
       });
-      if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
         get().showToast('Saved snapshot to My Drive / TradeFourge / Backups', 'success');
         await get().fetchBackups();
+      } else {
+        const msg = data?.message || data?.code || `HTTP ${res.status}`;
+        console.error('[TradeSync Drive Backup Create] Failed:', { status: res.status, data });
+        get().showToast(`Backup failed: ${msg}`, 'error');
       }
-    } catch {
+    } catch (err) {
+      console.error('[TradeSync Drive Backup Create] Network error:', err);
       get().showToast('Backup failed', 'error');
     }
   },
@@ -449,14 +521,34 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'restore', fileId }),
       });
-      const data = await res.json();
-      if (res.ok && Array.isArray(data?.trades)) {
-        saveTradesToStorage(data.trades, get().user?.sub);
-        const { filteredTrades, metrics } = recompute(data.trades, get().selectedAccount, get().dateRange);
-        set({ trades: data.trades, filteredTrades, metrics });
-        get().showToast(`Restored ${data.trades.length} trades from backup`, 'success');
+      const data = await res.json().catch(() => null);
+      const restoredTrades: Trade[] = Array.isArray(data?.restoredSnapshot?.trades)
+        ? data.restoredSnapshot.trades
+        : Array.isArray(data?.trades)
+          ? data.trades
+          : [];
+      if (res.ok && data?.ok && restoredTrades.length >= 0 && (data.restoredSnapshot || Array.isArray(data.trades))) {
+        saveTradesToStorage(restoredTrades, get().user?.sub);
+        const { filteredTrades, metrics } = recompute(restoredTrades, get().selectedAccount, get().dateRange);
+        set({
+          trades: restoredTrades,
+          filteredTrades,
+          metrics,
+          cloudStatus: {
+            isCloudActive: true,
+            status: 'synced',
+            lastSyncedAt: new Date().toISOString(),
+          },
+        });
+        get().showToast(`Restored ${restoredTrades.length} trades from backup`, 'success');
+        await get().fetchBackups();
+      } else {
+        const msg = data?.message || data?.code || `HTTP ${res.status}`;
+        console.error('[TradeSync Drive Restore] Failed:', { status: res.status, data });
+        get().showToast(`Restore failed: ${msg}`, 'error');
       }
-    } catch {
+    } catch (err) {
+      console.error('[TradeSync Drive Restore] Network error:', err);
       get().showToast('Restore failed', 'error');
     }
   },

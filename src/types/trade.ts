@@ -188,6 +188,7 @@ export interface CloudStatus {
   status: 'local' | 'syncing' | 'synced' | 'offline' | 'error';
   lastSyncedAt?: string;
   message?: string;
+  lastError?: string;
 }
 
 export interface BackupEntry {
