@@ -134,6 +134,20 @@ body {
   font-family: var(--font-display), 'Space Grotesk', sans-serif;
 }
 
+.recharts-default-tooltip {
+  background-color: var(--bg-elevated) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-main) !important;
+}
+
+.recharts-tooltip-item {
+  color: var(--text-main) !important;
+}
+
+.recharts-tooltip-label {
+  color: var(--text-muted) !important;
+}
+
 @media print {
   aside,
   header,

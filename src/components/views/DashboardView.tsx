@@ -30,11 +30,30 @@ export function DashboardView() {
   const setStartingCapital = useTradeStore((s) => s.setStartingCapital);
   const setSelectedJournalDate = useTradeStore((s) => s.setSelectedJournalDate);
   const dayJournals = useTradeStore((s) => s.dayJournals);
+  const showToast = useTradeStore((s) => s.showToast);
 
   const [chartMode, setChartMode] = useState<EquityChartMode>('cumulative');
   const [editingCapital, setEditingCapital] = useState(false);
   const [capitalInput, setCapitalInput] = useState(startingCapital ? String(startingCapital) : '');
-  const [calUnit, setCalUnit] = useState<'currency' | 'percent'>('currency');
+  const [calUnit, setCalUnit] = useState<'currency' | 'percent'>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('tradefourge_calendar_display_mode');
+        if (saved === 'percent' || saved === 'currency') return saved;
+      } catch {}
+    }
+    return 'currency';
+  });
+
+  const handleSetCalUnit = (unit: 'currency' | 'percent') => {
+    setCalUnit(unit);
+    try {
+      localStorage.setItem('tradefourge_calendar_display_mode', unit);
+    } catch {}
+    if (unit === 'percent' && (!startingCapital || startingCapital <= 0)) {
+      showToast('Set Starting Capital in the Net Return Tool or Settings to show calendar % returns', 'info');
+    }
+  };
 
   // Default calendar month to most recent trade month or current month
   const defaultMonth = useMemo(() => {
@@ -56,6 +75,21 @@ export function DashboardView() {
     if (chartMode === 'monthly') return metrics.monthlySeries;
     return metrics.equityCurve;
   }, [chartMode, metrics]);
+
+  const zeroOffset = useMemo(() => {
+    if (equityData.length === 0) return 1;
+    const key = chartMode === 'cumulative' ? 'cumulative' : 'pnl';
+    let dataMax = -Infinity;
+    let dataMin = Infinity;
+    for (const item of equityData) {
+      const val = Number((item as unknown as Record<string, unknown>)[key] ?? 0);
+      if (val > dataMax) dataMax = val;
+      if (val < dataMin) dataMin = val;
+    }
+    if (dataMax <= 0) return 0;
+    if (dataMin >= 0) return 1;
+    return dataMax / (dataMax - dataMin);
+  }, [equityData, chartMode]);
 
   const tradeDonutData = useMemo(
     () => [
@@ -132,6 +166,21 @@ export function DashboardView() {
     year: 'numeric',
     timeZone: 'UTC',
   });
+
+  const monthSummary = useMemo(() => {
+    let netPnl = 0;
+    let tradingDays = 0;
+    let totalTrades = 0;
+    for (const cell of calendarGrid) {
+      if (!cell.inMonth || cell.trades <= 0) continue;
+      netPnl += cell.pnl;
+      tradingDays += 1;
+      totalTrades += cell.trades;
+    }
+    const pct =
+      startingCapital && startingCapital > 0 ? (netPnl / startingCapital) * 100 : null;
+    return { netPnl, tradingDays, totalTrades, pct };
+  }, [calendarGrid, startingCapital]);
 
   const sym = getCurrencySymbol(currency);
 
@@ -283,9 +332,17 @@ export function DashboardView() {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={equityData}>
                   <defs>
-                    <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10B981" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                    <linearGradient id="eqStrokeGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset={0} stopColor="var(--profit)" />
+                      <stop offset={zeroOffset} stopColor="var(--profit)" />
+                      <stop offset={zeroOffset} stopColor="var(--loss)" />
+                      <stop offset={1} stopColor="var(--loss)" />
+                    </linearGradient>
+                    <linearGradient id="eqFillGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset={0} stopColor="var(--profit)" stopOpacity={0.28} />
+                      <stop offset={zeroOffset} stopColor="var(--profit)" stopOpacity={0.04} />
+                      <stop offset={zeroOffset} stopColor="var(--loss)" stopOpacity={0.04} />
+                      <stop offset={1} stopColor="var(--loss)" stopOpacity={0.28} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
@@ -302,13 +359,17 @@ export function DashboardView() {
                     tickFormatter={(v) => `${sym}${v}`}
                   />
                   <Tooltip
+                    cursor={{ stroke: 'var(--border-strong)', strokeWidth: 1, strokeDasharray: '3 3' }}
                     contentStyle={{
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-elevated)',
                       border: '1px solid var(--border-strong)',
                       borderRadius: '10px',
                       fontSize: '12px',
                       color: 'var(--text-main)',
+                      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                     }}
+                    itemStyle={{ color: 'var(--text-main)' }}
+                    labelStyle={{ color: 'var(--text-muted)', fontWeight: 600, marginBottom: '2px' }}
                     formatter={(val: unknown) => [
                       formatCurrency(Number(val), currency),
                       chartMode === 'cumulative' ? 'Cumulative P&L' : 'Period P&L',
@@ -317,9 +378,10 @@ export function DashboardView() {
                   <Area
                     type="monotone"
                     dataKey={chartMode === 'cumulative' ? 'cumulative' : 'pnl'}
-                    stroke="#10B981"
+                    baseValue={0}
+                    stroke="url(#eqStrokeGrad)"
                     strokeWidth={2}
-                    fill="url(#eqGrad)"
+                    fill="url(#eqFillGrad)"
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -617,13 +679,17 @@ export function DashboardView() {
                 <XAxis dataKey="shortName" tick={{ fill: 'var(--chart-tick)', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: 'var(--chart-tick)', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip
+                  cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                   contentStyle={{
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-elevated)',
                     border: '1px solid var(--border-strong)',
                     borderRadius: '10px',
                     fontSize: '12px',
                     color: 'var(--text-main)',
+                    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                   }}
+                  itemStyle={{ color: 'var(--text-main)' }}
+                  labelStyle={{ color: 'var(--text-muted)', fontWeight: 600, marginBottom: '2px' }}
                   formatter={(v: unknown) => [formatCurrency(Number(v), currency), 'Net P&L']}
                 />
                 <Bar dataKey="netPnl" radius={[5, 5, 0, 0]} maxBarSize={32}>
@@ -705,26 +771,80 @@ export function DashboardView() {
               Click any day cell to inspect executions &amp; write a Candlebook reflection
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Monthly Total P&L Summary */}
+            <div className="flex items-center gap-1.5">
+              <span
+                title={
+                  startingCapital && startingCapital > 0 && monthSummary.pct !== null
+                    ? `Net P&L: ${formatCurrency(monthSummary.netPnl, currency)} | Return: ${monthSummary.pct >= 0 ? '+' : ''}${monthSummary.pct.toFixed(2)}%`
+                    : `Monthly Total P&L: ${formatCurrency(monthSummary.netPnl, currency)}`
+                }
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono-num text-xs font-bold ${
+                  monthSummary.netPnl > 0.005
+                    ? 'border-[var(--profit-border)] bg-[var(--profit-bg)] text-[var(--profit)]'
+                    : monthSummary.netPnl < -0.005
+                      ? 'border-[var(--loss-border)] bg-[var(--loss-bg)] text-[var(--loss)]'
+                      : 'border-[var(--border-color)] bg-[var(--bg-lowest)] text-[var(--text-main)]'
+                }`}
+              >
+                <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                  Total P&amp;L
+                </span>
+                <span>
+                  {calUnit === 'percent'
+                    ? monthSummary.pct !== null
+                      ? `${monthSummary.pct >= 0 ? '+' : ''}${monthSummary.pct.toFixed(2)}%`
+                      : '—%'
+                    : formatCurrency(monthSummary.netPnl, currency)}
+                </span>
+              </span>
+              {monthSummary.pct !== null && (
+                <span
+                  className={`hidden rounded-lg border px-2 py-1 font-mono-num text-xs font-semibold sm:inline-flex ${
+                    monthSummary.netPnl > 0.005
+                      ? 'border-[var(--profit-border)] bg-[var(--profit-bg)] text-[var(--profit)]'
+                      : monthSummary.netPnl < -0.005
+                        ? 'border-[var(--loss-border)] bg-[var(--loss-bg)] text-[var(--loss)]'
+                        : 'border-[var(--border-color)] bg-[var(--bg-lowest)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  {calUnit === 'percent'
+                    ? formatCurrency(monthSummary.netPnl, currency)
+                    : `${monthSummary.pct >= 0 ? '+' : ''}${monthSummary.pct.toFixed(2)}%`}
+                </span>
+              )}
+              <span className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-lowest)] px-2 py-1 font-mono-num text-xs font-semibold text-[var(--text-muted)]">
+                {monthSummary.tradingDays} {monthSummary.tradingDays === 1 ? 'day' : 'days'}
+              </span>
+            </div>
+
             <div className="flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-lowest)] p-0.5 text-xs">
               <button
                 type="button"
-                onClick={() => setCalUnit('currency')}
-                className={`cursor-pointer rounded px-2 py-1 font-mono-num font-semibold ${
+                onClick={() => handleSetCalUnit('currency')}
+                aria-label="Show calendar P&L in currency"
+                className={`cursor-pointer rounded px-2 py-1 font-mono-num font-semibold transition-colors ${
                   calUnit === 'currency'
                     ? 'bg-[var(--bg-elevated)] text-[var(--text-main)]'
-                    : 'text-[var(--text-muted)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 {sym}
               </button>
               <button
                 type="button"
-                onClick={() => setCalUnit('percent')}
-                className={`cursor-pointer rounded px-2 py-1 font-mono-num font-semibold ${
+                onClick={() => handleSetCalUnit('percent')}
+                aria-label="Show calendar P&L in percentage"
+                title={
+                  startingCapital && startingCapital > 0
+                    ? 'Display daily & monthly P&L as % of starting capital'
+                    : 'Set Starting Capital in Net Return Tool to compute %'
+                }
+                className={`cursor-pointer rounded px-2 py-1 font-mono-num font-semibold transition-colors ${
                   calUnit === 'percent'
                     ? 'bg-[var(--bg-elevated)] text-[var(--text-main)]'
-                    : 'text-[var(--text-muted)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 %
@@ -800,8 +920,10 @@ export function DashboardView() {
                         isWin ? 'text-[var(--profit)]' : isLoss ? 'text-[var(--loss)]' : 'text-[var(--text-main)]'
                       }`}
                     >
-                      {calUnit === 'percent' && pctVal !== null
-                        ? `${pctVal >= 0 ? '+' : ''}${pctVal.toFixed(2)}%`
+                      {calUnit === 'percent'
+                        ? pctVal !== null
+                          ? `${pctVal >= 0 ? '+' : ''}${pctVal.toFixed(2)}%`
+                          : '—%'
                         : formatCurrency(cell.pnl, currency, { compact: true })}
                     </div>
                     <div className="text-[10px] text-[var(--text-muted)]">

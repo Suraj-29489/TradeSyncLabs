@@ -27,7 +27,11 @@ export function TradeLogView() {
   const setSelectedJournalDate = useTradeStore((s) => s.setSelectedJournalDate);
 
   const [globalFilter, setGlobalFilter] = useState('');
+  const [symbolFilter, setSymbolFilter] = useState('all');
   const [sideFilter, setSideFilter] = useState<'all' | 'buy' | 'sell'>('all');
+  const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'win' | 'loss'>('all');
+  const [exitFilter, setExitFilter] = useState<string>('all');
+  const [setupFilter, setSetupFilter] = useState<string>('all');
   const [sorting, setSorting] = useState<SortingState>([{ id: 'closeTime', desc: true }]);
   const [showAdd, setShowAdd] = useState(false);
 
@@ -36,10 +40,71 @@ export function TradeLogView() {
   const [newLots, setNewLots] = useState('0.10');
   const [newPnl, setNewPnl] = useState('50');
 
+  const uniqueSymbols = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of filteredTrades) {
+      if (t.symbol) set.add(t.symbol);
+    }
+    return Array.from(set).sort();
+  }, [filteredTrades]);
+
+  const uniqueExits = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of filteredTrades) {
+      set.add((t.closeReason || 'user').toLowerCase());
+    }
+    return Array.from(set).sort();
+  }, [filteredTrades]);
+
+  const uniqueSetups = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of filteredTrades) {
+      if (Array.isArray(t.tags)) {
+        for (const tag of t.tags) {
+          if (tag) set.add(tag);
+        }
+      }
+    }
+    return Array.from(set).sort();
+  }, [filteredTrades]);
+
   const data = useMemo(() => {
-    if (sideFilter === 'all') return filteredTrades;
-    return filteredTrades.filter((t) => t.type === sideFilter);
-  }, [filteredTrades, sideFilter]);
+    return filteredTrades.filter((t) => {
+      if (symbolFilter !== 'all' && t.symbol !== symbolFilter) return false;
+      if (sideFilter !== 'all' && t.type !== sideFilter) return false;
+      if (outcomeFilter !== 'all') {
+        const pnl = getTradeNetPnl(t);
+        if (outcomeFilter === 'win' && pnl <= 0) return false;
+        if (outcomeFilter === 'loss' && pnl >= 0) return false;
+      }
+      if (exitFilter !== 'all') {
+        const reason = (t.closeReason || 'user').toLowerCase();
+        if (reason !== exitFilter) return false;
+      }
+      if (setupFilter !== 'all') {
+        const hasSetup = Array.isArray(t.tags) && t.tags.includes(setupFilter);
+        if (!hasSetup) return false;
+      }
+      return true;
+    });
+  }, [filteredTrades, symbolFilter, sideFilter, outcomeFilter, exitFilter, setupFilter]);
+
+  const hasActiveFilters =
+    symbolFilter !== 'all' ||
+    sideFilter !== 'all' ||
+    outcomeFilter !== 'all' ||
+    exitFilter !== 'all' ||
+    setupFilter !== 'all' ||
+    globalFilter.trim() !== '';
+
+  const resetFilters = () => {
+    setGlobalFilter('');
+    setSymbolFilter('all');
+    setSideFilter('all');
+    setOutcomeFilter('all');
+    setExitFilter('all');
+    setSetupFilter('all');
+  };
 
   const columns = useMemo(
     () => [
@@ -161,29 +226,97 @@ export function TradeLogView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
+          <div className="relative min-w-[200px] flex-1 max-w-xs">
             <Search className="absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-dim)]" />
             <input
               value={globalFilter}
               onChange={(e) => setGlobalFilter(e.target.value)}
-              placeholder="Search symbol, ticket, exit..."
+              placeholder="Search ticket, symbol, exit..."
               className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] py-1.5 pr-3 pl-8 text-xs text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
             />
           </div>
-          <div className="flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-lowest)] p-0.5 text-xs">
-            {(['all', 'buy', 'sell'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSideFilter(s)}
-                className={`cursor-pointer rounded px-2.5 py-1 font-semibold uppercase ${
-                  sideFilter === s ? 'bg-[var(--bg-elevated)] text-[var(--text-main)]' : 'text-[var(--text-muted)]'
-                }`}
-              >
-                {s}
-              </button>
+
+          <select
+            value={symbolFilter}
+            onChange={(e) => setSymbolFilter(e.target.value)}
+            aria-label="Filter by Currency Pair or Symbol"
+            className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
+          >
+            <option value="all">All Symbols ({uniqueSymbols.length})</option>
+            {uniqueSymbols.map((sym) => (
+              <option key={sym} value={sym}>
+                {sym}
+              </option>
             ))}
-          </div>
+          </select>
+
+          <select
+            value={sideFilter}
+            onChange={(e) => setSideFilter(e.target.value as 'all' | 'buy' | 'sell')}
+            aria-label="Filter by Direction"
+            className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
+          >
+            <option value="all">All Directions</option>
+            <option value="buy">Buy (Long)</option>
+            <option value="sell">Sell (Short)</option>
+          </select>
+
+          <select
+            value={outcomeFilter}
+            onChange={(e) => setOutcomeFilter(e.target.value as 'all' | 'win' | 'loss')}
+            aria-label="Filter by Outcome"
+            className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
+          >
+            <option value="all">All Outcomes</option>
+            <option value="win">Winners Only</option>
+            <option value="loss">Losers Only</option>
+          </select>
+
+          <select
+            value={exitFilter}
+            onChange={(e) => setExitFilter(e.target.value)}
+            aria-label="Filter by Exit Reason"
+            className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
+          >
+            <option value="all">All Exits</option>
+            {uniqueExits.map((ex) => (
+              <option key={ex} value={ex}>
+                {ex === 'tp'
+                  ? 'Take Profit (TP)'
+                  : ex === 'sl'
+                    ? 'Stop Loss (SL)'
+                    : ex === 'so' || ex === 'stop out'
+                      ? 'Margin Stop Out'
+                      : ex === 'user'
+                        ? 'Manual / Client'
+                        : ex.toUpperCase()}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={setupFilter}
+            onChange={(e) => setSetupFilter(e.target.value)}
+            aria-label="Filter by Indicator or Setup"
+            className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
+          >
+            <option value="all">All Indicators / Setups</option>
+            {uniqueSetups.map((setup) => (
+              <option key={setup} value={setup}>
+                {setup}
+              </option>
+            ))}
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="cursor-pointer rounded-lg border border-[var(--border-color)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-main)]"
+            >
+              Reset
+            </button>
+          )}
         </div>
 
         <button

@@ -78,12 +78,17 @@ export function AnalyticsView() {
                     tickFormatter={(v) => formatDuration(Number(v))}
                   />
                   <Tooltip
+                    cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                     contentStyle={{
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-elevated)',
                       border: '1px solid var(--border-strong)',
                       borderRadius: '10px',
                       fontSize: '12px',
+                      color: 'var(--text-main)',
+                      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                     }}
+                    itemStyle={{ color: 'var(--text-main)' }}
+                    labelStyle={{ color: 'var(--text-muted)', fontWeight: 600, marginBottom: '2px' }}
                     formatter={(v: unknown) => [formatDuration(Number(v)), 'Avg Hold']}
                   />
                   <Bar dataKey="seconds" radius={[6, 6, 0, 0]} maxBarSize={48}>
@@ -108,12 +113,17 @@ export function AnalyticsView() {
                   <XAxis dataKey="label" tick={{ fill: 'var(--chart-tick)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: 'var(--chart-tick)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip
+                    cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                     contentStyle={{
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-elevated)',
                       border: '1px solid var(--border-strong)',
                       borderRadius: '10px',
                       fontSize: '12px',
+                      color: 'var(--text-main)',
+                      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                     }}
+                    itemStyle={{ color: 'var(--text-main)' }}
+                    labelStyle={{ color: 'var(--text-muted)', fontWeight: 600, marginBottom: '2px' }}
                   />
                   <Bar dataKey="count" fill="var(--accent-primary)" radius={[5, 5, 0, 0]} maxBarSize={32} />
                 </BarChart>
@@ -191,12 +201,21 @@ export function AnalyticsView() {
                   <XAxis dataKey="label" tick={{ fill: 'var(--chart-tick)', fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: 'var(--chart-tick)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip
+                    cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                     contentStyle={{
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-elevated)',
                       border: '1px solid var(--border-strong)',
                       borderRadius: '10px',
                       fontSize: '12px',
+                      color: 'var(--text-main)',
+                      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                     }}
+                    itemStyle={{ color: 'var(--text-main)' }}
+                    labelStyle={{ color: 'var(--text-muted)', fontWeight: 600, marginBottom: '2px' }}
+                    formatter={(v: unknown) => [
+                      lotChartMode === 'pnl' ? formatCurrency(Number(v), currency) : `${v} trades`,
+                      lotChartMode === 'pnl' ? 'Net P&L' : 'Trades',
+                    ]}
                   />
                   <Bar
                     dataKey={lotChartMode === 'pnl' ? 'netPnl' : 'trades'}
@@ -251,31 +270,61 @@ export function AnalyticsView() {
               </div>
             </div>
             <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-              {sortedPairs.map((pair) => (
-                <div
-                  key={pair.symbol}
-                  className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-lowest)] px-3 py-2.5"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[var(--border-color)] font-mono-num text-[11px] font-bold text-[var(--text-main)]">
-                      {pair.winRate.toFixed(0)}%
-                    </div>
-                    <div>
-                      <div className="font-mono-num text-xs font-bold text-[var(--text-main)]">{pair.symbol}</div>
-                      <div className="text-[11px] text-[var(--text-dim)]">
-                        {pair.trades} trades &bull; {pair.wins}W / {pair.losses}L
+              {sortedPairs.map((pair) => {
+                const pct = Math.max(0, Math.min(100, pair.winRate));
+                const radius = 16;
+                const circumference = 2 * Math.PI * radius;
+                const strokeDashoffset = circumference * (1 - pct / 100);
+                const ringColor = pct >= 50 ? 'var(--profit)' : 'var(--loss)';
+                return (
+                  <div
+                    key={pair.symbol}
+                    className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-lowest)] px-3 py-2.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
+                        <svg className="h-10 w-10 -rotate-90" viewBox="0 0 40 40" aria-hidden="true">
+                          <circle
+                            cx="20"
+                            cy="20"
+                            r={radius}
+                            fill="none"
+                            stroke="var(--border-color)"
+                            strokeWidth="3"
+                          />
+                          <circle
+                            cx="20"
+                            cy="20"
+                            r={radius}
+                            fill="none"
+                            stroke={ringColor}
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={strokeDashoffset}
+                          />
+                        </svg>
+                        <span className="absolute font-mono-num text-[10px] font-bold text-[var(--text-main)]">
+                          {pct.toFixed(0)}%
+                        </span>
+                      </div>
+                      <div>
+                        <div className="font-mono-num text-xs font-bold text-[var(--text-main)]">{pair.symbol}</div>
+                        <div className="text-[11px] text-[var(--text-dim)]">
+                          {pair.trades} trades &bull; {pair.wins}W / {pair.losses}L
+                        </div>
                       </div>
                     </div>
+                    <div
+                      className={`font-mono-num text-xs font-bold ${
+                        pair.netPnl >= 0 ? 'text-[var(--profit)]' : 'text-[var(--loss)]'
+                      }`}
+                    >
+                      {formatCurrency(pair.netPnl, currency)}
+                    </div>
                   </div>
-                  <div
-                    className={`font-mono-num text-xs font-bold ${
-                      pair.netPnl >= 0 ? 'text-[var(--profit)]' : 'text-[var(--loss)]'
-                    }`}
-                  >
-                    {formatCurrency(pair.netPnl, currency)}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

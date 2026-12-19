@@ -160,8 +160,14 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
 
     set({ theme, sidebarCollapsed, initialized: true, authLoading: true });
 
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 6000) : null;
+
     try {
-      const res = await fetch('/api/auth/session', { cache: 'no-store' });
+      const res = await fetch('/api/auth/session', {
+        cache: 'no-store',
+        signal: controller?.signal,
+      });
       const data = await res.json();
       if (res.ok && data?.authenticated && data?.user) {
         const user: AuthUser = data.user;
@@ -196,23 +202,34 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
       }
     } catch {
       // Fall through to unauthenticated login gate
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
 
     // Unauthenticated state: still load local fallback for offline preview if needed
-    const anonTrades = loadTradesFromStorage(null);
-    const { filteredTrades, metrics } = recompute(anonTrades, get().selectedAccount, get().dateRange);
-    set({
-      authLoading: false,
-      isAuthenticated: false,
-      user: null,
-      gatewayOpen: false,
-      trades: anonTrades,
-      filteredTrades,
-      metrics,
-      currency: loadCurrencyPreference(null),
-      startingCapital: loadStartingCapital(null),
-      dayJournals: loadDayJournals(null),
-    });
+    try {
+      const anonTrades = loadTradesFromStorage(null);
+      const { filteredTrades, metrics } = recompute(anonTrades, get().selectedAccount, get().dateRange);
+      set({
+        authLoading: false,
+        isAuthenticated: false,
+        user: null,
+        gatewayOpen: false,
+        trades: anonTrades,
+        filteredTrades,
+        metrics,
+        currency: loadCurrencyPreference(null),
+        startingCapital: loadStartingCapital(null),
+        dayJournals: loadDayJournals(null),
+      });
+    } catch {
+      set({
+        authLoading: false,
+        isAuthenticated: false,
+        user: null,
+        gatewayOpen: false,
+      });
+    }
   },
 
   signInWithGoogle() {
