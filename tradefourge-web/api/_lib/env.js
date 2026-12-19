@@ -1,5 +1,5 @@
 /**
- * TradeFourge Backend - Environment & OAuth Configuration Loader
+ * TradeSync Labs Backend - Environment & OAuth Configuration Loader
  *
  * Loads local `.env.local` variables (when not already populated by Vercel/Node)
  * and resolves Google OAuth 2.0 + session security settings strictly on the server.
@@ -128,7 +128,7 @@ function getOAuthConfig(req) {
   const sessionSecret = _cleanEnvValue(process.env.SESSION_SECRET || '');
 
   const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-  const redirectUri = explicitRedirect || (isLocal ? `${origin}/api/auth/callback` : 'https://tradefourge.vercel.app/api/auth/callback');
+  const redirectUri = explicitRedirect || (isLocal ? `${origin}/api/auth/callback` : 'https://tradesynclabs.vercel.app/api/auth/callback');
 
   const isOAuthConfigured = Boolean(
     clientId &&

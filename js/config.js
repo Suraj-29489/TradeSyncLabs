@@ -7,9 +7,9 @@
   'use strict';
 
   const DEFAULTS = {
-    GOOGLE_PROJECT_NAME: 'TradeFourge Authentication',
+    GOOGLE_PROJECT_NAME: 'TradeSync Labs',
     GOOGLE_PROJECT_ID: 'tradefourge-authentication',
-    GOOGLE_OAUTH_CLIENT_NAME: 'TradeFourge Web Client',
+    GOOGLE_OAUTH_CLIENT_NAME: 'TradeSync Labs Web Client',
     GOOGLE_SCOPES: 'openid email profile https://www.googleapis.com/auth/drive.file',
     GOOGLE_DRIVE_REQUIRED_SCOPE: 'https://www.googleapis.com/auth/drive.file',
     SCHEMA_VERSION: '1.0.0',

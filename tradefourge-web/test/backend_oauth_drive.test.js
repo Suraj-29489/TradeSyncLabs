@@ -1212,12 +1212,12 @@ async function runTests() {
     assert.strictEqual(rwLogout.status, 200);
     assert.strictEqual(rwJar.cookies.has('tf_sess'), false);
 
-    // Production proxy headers + fallback redirect URI check (https://tradefourge.vercel.app/api/auth/callback)
+    // Production proxy headers + fallback redirect URI check (https://tradesynclabs.vercel.app/api/auth/callback)
     const prevRedirectUri = process.env.GOOGLE_REDIRECT_URI;
     try {
       process.env.GOOGLE_REDIRECT_URI = '';
       const prodHeaders = {
-        'X-Forwarded-Host': 'tradefourge.vercel.app',
+        'X-Forwarded-Host': 'tradesynclabs.vercel.app',
         'X-Forwarded-Proto': 'https'
       };
       const prodJar = new CookieJar();
@@ -1229,14 +1229,14 @@ async function runTests() {
       const prodAuthUrl = new URL(prodStart.location);
       assert.strictEqual(
         prodAuthUrl.searchParams.get('redirect_uri'),
-        'https://tradefourge.vercel.app/api/auth/callback',
-        'Production redirect_uri must resolve to https://tradefourge.vercel.app/api/auth/callback'
+        'https://tradesynclabs.vercel.app/api/auth/callback',
+        'Production redirect_uri must resolve to https://tradesynclabs.vercel.app/api/auth/callback'
       );
       assert.ok(prodJar.cookies.get('tf_oauth_tx').raw.includes('Secure'), 'Production tx cookie must have Secure attribute');
 
       const prodGoogle = await rawRequest(googleUrl, prodStart.location);
       const prodCbUrl = new URL(prodGoogle.location);
-      assert.strictEqual(prodCbUrl.origin + prodCbUrl.pathname, 'https://tradefourge.vercel.app/api/auth/callback');
+      assert.strictEqual(prodCbUrl.origin + prodCbUrl.pathname, 'https://tradesynclabs.vercel.app/api/auth/callback');
 
       const prodCbRes = await rawRequest(appUrl, `/api/auth?__route=callback&${prodCbUrl.searchParams.toString()}`, {
         jar: prodJar,
@@ -1249,7 +1249,7 @@ async function runTests() {
       const prodFolder = await rawRequest(appUrl, '/api/drive?__route=folder', {
         method: 'POST',
         jar: prodJar,
-        headers: { ...prodHeaders, Origin: 'https://tradefourge.vercel.app' },
+        headers: { ...prodHeaders, Origin: 'https://tradesynclabs.vercel.app' },
         body: {}
       });
       assert.strictEqual(prodFolder.status, 200);
@@ -1257,7 +1257,7 @@ async function runTests() {
       const prodLogout = await rawRequest(appUrl, '/api/auth?__route=logout', {
         method: 'POST',
         jar: prodJar,
-        headers: { ...prodHeaders, Origin: 'https://tradefourge.vercel.app' },
+        headers: { ...prodHeaders, Origin: 'https://tradesynclabs.vercel.app' },
         body: {}
       });
       assert.strictEqual(prodLogout.status, 200);

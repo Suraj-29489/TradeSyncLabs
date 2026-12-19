@@ -58,7 +58,7 @@ function sendPopupResultHtml(res, { ok, user = null, errorCode = '', errorMessag
 
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>TradeFourge Authentication</title></head>
+<head><meta charset="utf-8"><title>TradeSync Labs Authentication</title></head>
 <body style="background:#0B1218;color:#E6ECEF;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
   <div style="text-align:center;padding:24px;">
     <p id="statusMsg">Completing authentication...</p>

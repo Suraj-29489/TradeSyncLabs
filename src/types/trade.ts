@@ -1,0 +1,198 @@
+export type ThemeId = 'classic' | 'midnight' | 'light' | 'teddy';
+
+export type CurrencyCode = 'USD' | 'INR';
+
+export type ViewName = 'dashboard' | 'analytics' | 'tradelog' | 'reports' | 'settings';
+
+export type EquityChartMode = 'cumulative' | 'daily' | 'weekly' | 'monthly';
+
+export type AccountFilter = 'all' | 'exness_standard' | 'exness_cents' | string;
+
+export interface DateRangeFilter {
+  mode: 'all' | 'last30' | 'custom';
+  start?: string;
+  end?: string;
+}
+
+export type TradeSide = 'buy' | 'sell';
+
+export type CloseReason = 'tp' | 'sl' | 'user' | 'so' | 'unknown' | string;
+
+export interface Trade {
+  id: string;
+  uid?: string;
+  ticket?: string;
+  symbol: string;
+  type: TradeSide;
+  lots: number;
+  openTime: string;
+  closeTime: string;
+  openPrice?: number;
+  closePrice?: number;
+  sl?: number | null;
+  tp?: number | null;
+  commission?: number;
+  swap?: number;
+  profit: number;
+  netPnl: number;
+  closeReason?: CloseReason;
+  accountId?: string;
+  broker?: string;
+  notes?: string;
+  tags?: string[];
+  strategy?: string;
+}
+
+export interface DaySummary {
+  dateKey: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  breakEven: number;
+  netPnl: number;
+  grossProfit: number;
+  grossLoss: number;
+  tradeList: Trade[];
+}
+
+export interface InstrumentStat {
+  symbol: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  netPnl: number;
+  grossProfit: number;
+  grossLoss: number;
+  totalLots: number;
+  sharePct: number;
+}
+
+export interface LotStat {
+  lotSize: number;
+  label: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  netPnl: number;
+  avgPnl: number;
+}
+
+export interface ExitStat {
+  key: 'tp' | 'sl' | 'user' | 'so' | 'unknown';
+  label: string;
+  badge: string;
+  count: number;
+  netPnl: number;
+  pct: number;
+}
+
+export interface DurationBucket {
+  label: string;
+  count: number;
+  netPnl: number;
+}
+
+export interface EquityPoint {
+  label: string;
+  dateKey: string;
+  pnl: number;
+  cumulative: number;
+  trades: number;
+}
+
+export interface WeeklyBucket {
+  dayName: string;
+  shortName: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  breakEven: number;
+  netPnl: number;
+}
+
+export interface TradeMetrics {
+  totalTrades: number;
+  wins: number;
+  losses: number;
+  breakEven: number;
+  winRate: number;
+  netPnl: number;
+  grossProfit: number;
+  grossLoss: number;
+  profitFactor: number;
+  expectancy: number;
+  avgWin: number;
+  avgLoss: number;
+  largestWin: number;
+  largestWinSymbol: string;
+  largestLoss: number;
+  largestLossSymbol: string;
+  maxDrawdown: number;
+  bestDay: { dateKey: string; pnl: number } | null;
+  worstDay: { dateKey: string; pnl: number } | null;
+  activeDays: number;
+  greenDays: number;
+  redDays: number;
+  flatDays: number;
+  dayWinRate: number;
+  dailyMap: Record<string, DaySummary>;
+  equityCurve: EquityPoint[];
+  dailySeries: EquityPoint[];
+  weeklySeries: EquityPoint[];
+  monthlySeries: EquityPoint[];
+  weekdayBuckets: WeeklyBucket[];
+  instruments: InstrumentStat[];
+  exits: ExitStat[];
+  holdTime: {
+    avgSeconds: number;
+    medianSeconds: number;
+    shortestSeconds: number;
+    longestSeconds: number;
+    winAvgSeconds: number;
+    lossAvgSeconds: number;
+    winCount: number;
+    lossCount: number;
+    ratio: number;
+    buckets: DurationBucket[];
+  };
+  lotStats: {
+    avgLot: number;
+    medianLot: number;
+    smallestLot: number;
+    largestLot: number;
+    totalVolume: number;
+    byLot: LotStat[];
+  };
+}
+
+export interface DayJournalEntry {
+  dateKey: string;
+  mood: 'focused' | 'disciplined' | 'neutral' | 'anxious' | 'overtraded';
+  tags: string[];
+  notes: string;
+  updatedAt: string;
+}
+
+export interface AuthUser {
+  sub: string;
+  email: string;
+  name?: string;
+  given_name?: string;
+  picture?: string;
+}
+
+export interface CloudStatus {
+  isCloudActive: boolean;
+  status: 'local' | 'syncing' | 'synced' | 'offline' | 'error';
+  lastSyncedAt?: string;
+  message?: string;
+}
+
+export interface BackupEntry {
+  id: string;
+  name: string;
+  createdTime?: string;
+  size?: string;
+}

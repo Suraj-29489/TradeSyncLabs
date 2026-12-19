@@ -1,0 +1,446 @@
+'use client';
+
+import { create } from 'zustand';
+import { computeMetrics, filterTrades } from '@/lib/analytics';
+import {
+  loadCurrencyPreference,
+  loadDayJournals,
+  loadStartingCapital,
+  loadThemePreference,
+  loadTradesFromStorage,
+  mergeTradesDeduplicated,
+  saveCurrencyPreference,
+  saveDayJournals,
+  saveStartingCapital,
+  saveThemePreference,
+  saveTradesToStorage,
+} from '@/lib/storage';
+import type {
+  AccountFilter,
+  AuthUser,
+  BackupEntry,
+  CloudStatus,
+  CurrencyCode,
+  DateRangeFilter,
+  DayJournalEntry,
+  ThemeId,
+  Trade,
+  TradeMetrics,
+  ViewName,
+} from '@/types/trade';
+
+const GATEWAY_APP_KEY = 'tradesync_active_app';
+export const CANDLEBOOK_URL = 'https://candlebook-rho.vercel.app/';
+
+interface TradeStoreState {
+  // Boot & Auth
+  initialized: boolean;
+  authLoading: boolean;
+  isAuthenticated: boolean;
+  user: AuthUser | null;
+  gatewayOpen: boolean;
+
+  // Navigation & UI
+  activeView: ViewName;
+  sidebarCollapsed: boolean;
+  commandPaletteOpen: boolean;
+  importModalOpen: boolean;
+  selectedJournalDate: string | null;
+  toast: { message: string; type: 'success' | 'error' | 'info' } | null;
+
+  // Theme & Preferences
+  theme: ThemeId;
+  currency: CurrencyCode;
+  startingCapital: number | null;
+
+  // Filters & Data
+  selectedAccount: AccountFilter;
+  dateRange: DateRangeFilter;
+  trades: Trade[];
+  filteredTrades: Trade[];
+  metrics: TradeMetrics;
+  dayJournals: Record<string, DayJournalEntry>;
+
+  // Cloud Sync
+  cloudStatus: CloudStatus;
+  backups: BackupEntry[];
+
+  // Actions
+  boot: () => Promise<void>;
+  signInWithGoogle: () => void;
+  signOut: () => Promise<void>;
+  enterTradeSync: () => void;
+  openGatewayHub: () => void;
+  openCandlebook: () => void;
+
+  setActiveView: (view: ViewName) => void;
+  toggleSidebar: () => void;
+  setCommandPaletteOpen: (open: boolean) => void;
+  setImportModalOpen: (open: boolean) => void;
+  setSelectedJournalDate: (dateKey: string | null) => void;
+  showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+
+  setTheme: (theme: ThemeId) => void;
+  setCurrency: (currency: CurrencyCode) => void;
+  setStartingCapital: (capital: number | null) => void;
+  setSelectedAccount: (account: AccountFilter) => void;
+  setDateRange: (range: DateRangeFilter) => void;
+
+  importTrades: (incoming: Trade[], sourceLabel?: string) => Promise<number>;
+  addTrade: (trade: Trade) => Promise<void>;
+  deleteTrade: (id: string) => Promise<void>;
+  clearAllTrades: () => Promise<void>;
+  saveDayJournal: (entry: DayJournalEntry) => void;
+
+  syncWithDrive: () => Promise<void>;
+  fetchBackups: () => Promise<void>;
+  createBackup: () => Promise<void>;
+  restoreBackup: (fileId: string) => Promise<void>;
+}
+
+const emptyMetrics = computeMetrics([]);
+
+function recompute(trades: Trade[], account: AccountFilter, dateRange: DateRangeFilter) {
+  const filtered = filterTrades(trades, account, dateRange);
+  return {
+    filteredTrades: filtered,
+    metrics: computeMetrics(filtered),
+  };
+}
+
+export const useTradeStore = create<TradeStoreState>((set, get) => ({
+  initialized: false,
+  authLoading: true,
+  isAuthenticated: false,
+  user: null,
+  gatewayOpen: false,
+
+  activeView: 'dashboard',
+  sidebarCollapsed: false,
+  commandPaletteOpen: false,
+  importModalOpen: false,
+  selectedJournalDate: null,
+  toast: null,
+
+  theme: 'classic',
+  currency: 'USD',
+  startingCapital: null,
+
+  selectedAccount: 'all',
+  dateRange: { mode: 'all' },
+  trades: [],
+  filteredTrades: [],
+  metrics: emptyMetrics,
+  dayJournals: {},
+
+  cloudStatus: { isCloudActive: false, status: 'local' },
+  backups: [],
+
+  showToast(message, type = 'info') {
+    set({ toast: { message, type } });
+    setTimeout(() => {
+      if (get().toast?.message === message) {
+        set({ toast: null });
+      }
+    }, 3500);
+  },
+
+  async boot() {
+    if (get().initialized) return;
+
+    const theme = loadThemePreference();
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+
+    let sidebarCollapsed = false;
+    try {
+      sidebarCollapsed = localStorage.getItem('tradefourge_sidebar_collapsed') === 'true';
+    } catch {}
+
+    set({ theme, sidebarCollapsed, initialized: true, authLoading: true });
+
+    try {
+      const res = await fetch('/api/auth/session', { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && data?.authenticated && data?.user) {
+        const user: AuthUser = data.user;
+        const localTrades = loadTradesFromStorage(user.sub);
+        const currency = loadCurrencyPreference(user.sub);
+        const startingCapital = loadStartingCapital(user.sub);
+        const dayJournals = loadDayJournals(user.sub);
+        const { filteredTrades, metrics } = recompute(localTrades, get().selectedAccount, get().dateRange);
+
+        let activeApp: string | null = null;
+        try {
+          activeApp = sessionStorage.getItem(GATEWAY_APP_KEY);
+        } catch {}
+
+        set({
+          authLoading: false,
+          isAuthenticated: true,
+          user,
+          gatewayOpen: activeApp !== 'tradesync',
+          trades: localTrades,
+          filteredTrades,
+          metrics,
+          currency,
+          startingCapital,
+          dayJournals,
+          cloudStatus: { isCloudActive: true, status: 'syncing' },
+        });
+
+        // Background single-fetch hydration from Google Drive
+        void get().syncWithDrive();
+        return;
+      }
+    } catch {
+      // Fall through to unauthenticated login gate
+    }
+
+    // Unauthenticated state: still load local fallback for offline preview if needed
+    const anonTrades = loadTradesFromStorage(null);
+    const { filteredTrades, metrics } = recompute(anonTrades, get().selectedAccount, get().dateRange);
+    set({
+      authLoading: false,
+      isAuthenticated: false,
+      user: null,
+      gatewayOpen: false,
+      trades: anonTrades,
+      filteredTrades,
+      metrics,
+      currency: loadCurrencyPreference(null),
+      startingCapital: loadStartingCapital(null),
+      dayJournals: loadDayJournals(null),
+    });
+  },
+
+  signInWithGoogle() {
+    try {
+      sessionStorage.removeItem(GATEWAY_APP_KEY);
+    } catch {}
+    if (typeof window !== 'undefined') {
+      window.location.href = '/api/auth/google?remember=1';
+    }
+  },
+
+  async signOut() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    try {
+      sessionStorage.removeItem(GATEWAY_APP_KEY);
+    } catch {}
+    set({
+      isAuthenticated: false,
+      user: null,
+      gatewayOpen: false,
+      cloudStatus: { isCloudActive: false, status: 'local' },
+    });
+  },
+
+  enterTradeSync() {
+    try {
+      sessionStorage.setItem(GATEWAY_APP_KEY, 'tradesync');
+    } catch {}
+    set({ gatewayOpen: false, activeView: 'dashboard' });
+  },
+
+  openGatewayHub() {
+    try {
+      sessionStorage.removeItem(GATEWAY_APP_KEY);
+    } catch {}
+    set({ gatewayOpen: true });
+  },
+
+  openCandlebook() {
+    let url = CANDLEBOOK_URL;
+    try {
+      const u = new URL(CANDLEBOOK_URL);
+      u.searchParams.set('source', 'tradesync_labs');
+      const email = get().user?.email;
+      if (email) u.searchParams.set('login_hint', email);
+      url = u.toString();
+    } catch {}
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  },
+
+  setActiveView(view) {
+    set({ activeView: view });
+  },
+
+  toggleSidebar() {
+    const next = !get().sidebarCollapsed;
+    set({ sidebarCollapsed: next });
+    try {
+      localStorage.setItem('tradefourge_sidebar_collapsed', String(next));
+    } catch {}
+  },
+
+  setCommandPaletteOpen(open) {
+    set({ commandPaletteOpen: open });
+  },
+
+  setImportModalOpen(open) {
+    set({ importModalOpen: open });
+  },
+
+  setSelectedJournalDate(dateKey) {
+    set({ selectedJournalDate: dateKey });
+  },
+
+  setTheme(theme) {
+    saveThemePreference(theme);
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    set({ theme });
+  },
+
+  setCurrency(currency) {
+    saveCurrencyPreference(currency, get().user?.sub);
+    set({ currency });
+  },
+
+  setStartingCapital(capital) {
+    saveStartingCapital(capital, get().user?.sub);
+    set({ startingCapital: capital });
+  },
+
+  setSelectedAccount(account) {
+    const { filteredTrades, metrics } = recompute(get().trades, account, get().dateRange);
+    set({ selectedAccount: account, filteredTrades, metrics });
+  },
+
+  setDateRange(range) {
+    const { filteredTrades, metrics } = recompute(get().trades, get().selectedAccount, range);
+    set({ dateRange: range, filteredTrades, metrics });
+  },
+
+  async importTrades(incoming, sourceLabel = 'CSV') {
+    const { merged, addedCount } = mergeTradesDeduplicated(get().trades, incoming);
+    const sub = get().user?.sub;
+    saveTradesToStorage(merged, sub);
+    const { filteredTrades, metrics } = recompute(merged, get().selectedAccount, get().dateRange);
+    set({ trades: merged, filteredTrades, metrics });
+    get().showToast(`Imported ${addedCount} new trade${addedCount === 1 ? '' : 's'} from ${sourceLabel}`, 'success');
+    if (get().isAuthenticated) {
+      await get().syncWithDrive();
+    }
+    return addedCount;
+  },
+
+  async addTrade(trade) {
+    const next = [trade, ...get().trades];
+    saveTradesToStorage(next, get().user?.sub);
+    const { filteredTrades, metrics } = recompute(next, get().selectedAccount, get().dateRange);
+    set({ trades: next, filteredTrades, metrics });
+    get().showToast(`Added ${trade.symbol} trade`, 'success');
+    if (get().isAuthenticated) {
+      await get().syncWithDrive();
+    }
+  },
+
+  async deleteTrade(id) {
+    const next = get().trades.filter((t) => t.id !== id && t.uid !== id);
+    saveTradesToStorage(next, get().user?.sub);
+    const { filteredTrades, metrics } = recompute(next, get().selectedAccount, get().dateRange);
+    set({ trades: next, filteredTrades, metrics });
+    get().showToast('Trade removed', 'info');
+    if (get().isAuthenticated) {
+      await get().syncWithDrive();
+    }
+  },
+
+  async clearAllTrades() {
+    saveTradesToStorage([], get().user?.sub);
+    const { filteredTrades, metrics } = recompute([], get().selectedAccount, get().dateRange);
+    set({ trades: [], filteredTrades, metrics });
+    get().showToast('Cleared all local trade data', 'info');
+  },
+
+  saveDayJournal(entry) {
+    const next = { ...get().dayJournals, [entry.dateKey]: entry };
+    saveDayJournals(next, get().user?.sub);
+    set({ dayJournals: next });
+    get().showToast(`Saved reflection for ${entry.dateKey}`, 'success');
+  },
+
+  async syncWithDrive() {
+    if (!get().isAuthenticated) return;
+    set({ cloudStatus: { ...get().cloudStatus, isCloudActive: true, status: 'syncing' } });
+    try {
+      const res = await fetch('/api/drive/sync', { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && data?.ok && Array.isArray(data?.data?.trades)) {
+        const { merged } = mergeTradesDeduplicated(get().trades, data.data.trades);
+        saveTradesToStorage(merged, get().user?.sub);
+        const { filteredTrades, metrics } = recompute(merged, get().selectedAccount, get().dateRange);
+        set({
+          trades: merged,
+          filteredTrades,
+          metrics,
+          cloudStatus: {
+            isCloudActive: true,
+            status: 'synced',
+            lastSyncedAt: new Date().toISOString(),
+          },
+        });
+        return;
+      }
+      set({ cloudStatus: { isCloudActive: true, status: 'synced', lastSyncedAt: new Date().toISOString() } });
+    } catch {
+      set({ cloudStatus: { isCloudActive: true, status: 'offline' } });
+    }
+  },
+
+  async fetchBackups() {
+    if (!get().isAuthenticated) return;
+    try {
+      const res = await fetch('/api/drive/backups', { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data?.backups)) {
+        set({ backups: data.backups });
+      }
+    } catch {}
+  },
+
+  async createBackup() {
+    if (!get().isAuthenticated) return;
+    try {
+      const res = await fetch('/api/drive/backups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'create', trades: get().trades }),
+      });
+      if (res.ok) {
+        get().showToast('Saved snapshot to My Drive / TradeFourge / Backups', 'success');
+        await get().fetchBackups();
+      }
+    } catch {
+      get().showToast('Backup failed', 'error');
+    }
+  },
+
+  async restoreBackup(fileId) {
+    if (!get().isAuthenticated) return;
+    try {
+      const res = await fetch('/api/drive/backups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'restore', fileId }),
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data?.trades)) {
+        saveTradesToStorage(data.trades, get().user?.sub);
+        const { filteredTrades, metrics } = recompute(data.trades, get().selectedAccount, get().dateRange);
+        set({ trades: data.trades, filteredTrades, metrics });
+        get().showToast(`Restored ${data.trades.length} trades from backup`, 'success');
+      }
+    } catch {
+      get().showToast('Restore failed', 'error');
+    }
+  },
+}));

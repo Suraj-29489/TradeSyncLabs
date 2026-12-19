@@ -1,23 +1,17 @@
-.DS_Store
-Thumbs.db
-node_modules/
-dist/
-*.log
-.vscode/
-.idea/
-.vercel/
-
-# Environment files and local secrets
+# Local secrets & runtime overrides (NEVER commit)
 .env
-.env.*
-!.env.example
-*.local.js
+.env.local
+.env*.local
+js/config.local.js
+tradefourge-web/js/config.local.js
 
-# Local database files and private user data/scratch directories
-*.db
-*.sqlite
-*.sqlite3
-*.db-shm
-*.db-wal
-data/
+# Next.js / Dependencies
+node_modules/
+.next/
+out/
+next-env.d.ts
+
+# OS / Editor
+.DS_Store
+*.log
 scratch/

@@ -220,6 +220,19 @@ function createAppServer({
       const urlObj = new URL(req.url || '/', `http://${host}`);
       const pathname = urlObj.pathname;
 
+      const LEGAL_REDIRECTS = {
+        '/privacy': 'https://tradesynclabs.vercel.app/privacy-policy',
+        '/pp': 'https://tradesynclabs.vercel.app/privacy-policy',
+        '/terms': 'https://tradesynclabs.vercel.app/terms-of-service',
+        '/tos': 'https://tradesynclabs.vercel.app/terms-of-service'
+      };
+      if (LEGAL_REDIRECTS[pathname]) {
+        res.statusCode = 301;
+        res.setHeader('Location', LEGAL_REDIRECTS[pathname]);
+        res.end();
+        return;
+      }
+
       if (pathname.startsWith('/api/')) {
         const apiRel = pathname.slice('/api/'.length).replace(/\/+$/, '');
         if (!apiRel || apiRel.startsWith('_') || apiRel.includes('..')) {
@@ -374,13 +387,13 @@ if (require.main === module) {
     );
 
     console.log('\n==============================================================');
-    console.log('  TradeFourge Local Development Server');
+    console.log('  TradeSync Labs Local Development Server');
     console.log('==============================================================');
     console.log(`  Open this URL in Chrome : http://localhost:${port}`);
     console.log(`  OAuth Callback URI      : http://localhost:${port}/api/auth/callback`);
     console.log(`  API Hot-Reload          : Enabled (/api/* auto-reloads on edit)`);
     console.log('');
-    console.log('  Google Cloud Console -> OAuth 2.0 Client ("TradeFourge Web Client"):');
+    console.log('  Google Cloud Console -> OAuth 2.0 Client ("TradeSync Labs Web Client"):');
     console.log(`    Authorized JavaScript origin : http://localhost:${port}`);
     console.log(`    Authorized redirect URI      : http://localhost:${port}/api/auth/callback`);
     console.log('');

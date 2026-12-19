@@ -79,8 +79,8 @@ async function runTests() {
 
     // Standalone independence + SEO metadata checks
     [
-      { name: 'Privacy Policy', html: pp, canonical: 'https://tradefourge.vercel.app/privacy-policy', title: 'Privacy Policy — TradeSync Labs' },
-      { name: 'Terms of Service', html: tos, canonical: 'https://tradefourge.vercel.app/terms-of-service', title: 'Terms of Service — TradeSync Labs' }
+      { name: 'Privacy Policy', html: pp, canonical: 'https://tradesynclabs.vercel.app/privacy-policy', title: 'Privacy Policy — TradeSync' },
+      { name: 'Terms of Service', html: tos, canonical: 'https://tradesynclabs.vercel.app/terms-of-service', title: 'Terms of Service — TradeSync' }
     ].forEach((doc) => {
       assert.ok(doc.html.includes(`<title>${doc.title}</title>`), `${doc.name} title check`);
       assert.ok(doc.html.includes(`rel="canonical" href="${doc.canonical}"`), `${doc.name} canonical link check`);
