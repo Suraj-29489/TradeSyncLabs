@@ -88,6 +88,7 @@ interface TradeStoreState {
 
   importTrades: (incoming: Trade[], sourceLabel?: string) => Promise<number>;
   addTrade: (trade: Trade) => Promise<void>;
+  updateTradeNote: (tradeId: string, note: string, tags?: string[]) => Promise<void>;
   deleteTrade: (id: string) => Promise<void>;
   clearAllTrades: () => Promise<void>;
   saveDayJournal: (entry: DayJournalEntry) => void;
@@ -356,6 +357,24 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     const { filteredTrades, metrics } = recompute(next, get().selectedAccount, get().dateRange);
     set({ trades: next, filteredTrades, metrics });
     get().showToast(`Added ${trade.symbol} trade`, 'success');
+    if (get().isAuthenticated) {
+      await get().syncWithDrive();
+    }
+  },
+
+  async updateTradeNote(tradeId, note, tags) {
+    const next = get().trades.map((t) => {
+      if (t.id !== tradeId && t.uid !== tradeId && t.ticket !== tradeId) return t;
+      return {
+        ...t,
+        notes: note,
+        ...(Array.isArray(tags) ? { tags } : {}),
+      };
+    });
+    saveTradesToStorage(next, get().user?.sub);
+    const { filteredTrades, metrics } = recompute(next, get().selectedAccount, get().dateRange);
+    set({ trades: next, filteredTrades, metrics });
+    get().showToast('Updated trade note', 'success');
     if (get().isAuthenticated) {
       await get().syncWithDrive();
     }

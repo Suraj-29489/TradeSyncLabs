@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { CalendarJournalDrawer } from '@/components/CalendarJournalDrawer';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ImportModal } from '@/components/ImportModal';
+import { ParrotCompanion } from '@/components/ParrotCompanion';
 import { AnalyticsView } from '@/components/views/AnalyticsView';
 import { DashboardView } from '@/components/views/DashboardView';
 import { ReportsView } from '@/components/views/ReportsView';
@@ -367,6 +368,7 @@ export function AppShell() {
       <CalendarJournalDrawer />
       <CommandPalette />
       <ImportModal />
+      <ParrotCompanion />
 
       <AnimatePresence>
         {toast && (
@@ -374,7 +376,7 @@ export function AppShell() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className={`fixed right-5 bottom-16 z-50 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl md:bottom-6 ${
+            className={`pointer-events-none fixed right-5 bottom-24 z-[9995] rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl md:bottom-24 ${
               toast.type === 'error'
                 ? 'border-[var(--loss-border)] bg-[var(--loss-bg)] text-[var(--loss)]'
                 : toast.type === 'success'
