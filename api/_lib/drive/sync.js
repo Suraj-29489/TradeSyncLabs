@@ -15,12 +15,15 @@ const { requireDriveContext } = require('../drive-session');
 const {
   discoverDriveWorkspace,
   ensureFolderStructure,
+  listUserDataFiles,
   readDatabase,
   readMetadataOnly,
   hasLegacyDataHint,
   readJsonFile,
   writeDomainFile,
   createBackupSnapshot,
+  migrateLegacyBackupsToCanonical,
+  inspectLegacyBackupsFolderIds,
   saveExportFile
 } = require('../drive');
 const {
@@ -33,6 +36,46 @@ const {
   buildBackupBundle,
   normalizeRemoteRevisions
 } = require('../sync-engine');
+
+function buildSplitDomainPayloads({ snapshot, userEmail, nowIso }) {
+  const accountsList = Array.isArray(snapshot.accounts) ? snapshot.accounts : [];
+  const settingsByAccountId = {};
+  for (const acc of accountsList) {
+    if (!acc || !acc.id) continue;
+    settingsByAccountId[acc.id] = {
+      startingBalance: Number(acc.startingBalance) || 0,
+      currency: acc.currency || 'INR',
+      broker: acc.broker || 'Exness',
+      name: acc.name || acc.id
+    };
+  }
+  const s = snapshot.settings && typeof snapshot.settings === 'object' ? snapshot.settings : {};
+  return {
+    accountsPayload: {
+      schemaVersion: 2,
+      userEmail,
+      updatedAt: nowIso,
+      source: 'web',
+      accounts: accountsList
+    },
+    accountSettingsPayload: {
+      schemaVersion: 2,
+      userEmail,
+      updatedAt: nowIso,
+      source: 'web',
+      settingsByAccountId
+    },
+    appSettingsPayload: {
+      schemaVersion: 2,
+      userEmail,
+      updatedAt: nowIso,
+      source: 'web',
+      selectedAccountId: snapshot.selectedAccountId || s.selectedAccountId || 'all',
+      activeTheme: snapshot.theme || s.theme || 'classic',
+      dateRangeFilter: snapshot.dateRangeFilter || s.dateRangeFilter || { mode: 'all' }
+    }
+  };
+}
 
 async function _handleGet(req, res) {
   const { driveCtx, getSession } = await requireDriveContext(req, res);
@@ -84,15 +127,95 @@ async function _handleGet(req, res) {
     });
   }
 
-  const remoteDb = await readDatabase(driveCtx, {
+  let remoteDb = await readDatabase(driveCtx, {
     ownerSub: session.user.sub
   });
+
+  let migratedToTradeSyncLabs = false;
+  let migratedBackupsCount = 0;
+
+  // Automatically create My Drive / TradeSync Labs & migrate legacy TradeFourge data + backups
+  if (!remoteDb.folderExists || remoteDb.rootName !== 'TradeSync Labs') {
+    const ensured = await ensureFolderStructure(driveCtx, session.user.sub);
+    const legacyBackupIds = await inspectLegacyBackupsFolderIds(driveCtx, ensured.folderIds.root);
+    if (legacyBackupIds.length > 0 && ensured.folderIds.backups) {
+      migratedBackupsCount = await migrateLegacyBackupsToCanonical(driveCtx, {
+        canonicalBackupsFolderId: ensured.folderIds.backups,
+        legacyBackupFolderIds: legacyBackupIds
+      });
+    }
+
+    if (remoteDb.exists) {
+      const nowIso = new Date().toISOString();
+      const legacySnap = extractSnapshotFromRemoteDb(remoteDb);
+      const tradesPayload = buildTradesPayload(legacySnap, nowIso);
+      const journalPayload = buildJournalPayload(legacySnap, nowIso);
+      const settingsPayload = buildSettingsPayload(legacySnap, session.user, nowIso);
+      const { accountsPayload, accountSettingsPayload, appSettingsPayload } = buildSplitDomainPayloads({
+        snapshot: legacySnap,
+        userEmail: session.user.email || '',
+        nowIso
+      });
+      const checksums = computeDomainChecksums({ tradesPayload, journalPayload, settingsPayload });
+      const newFileIds = { metadata: null, trades: null, journal: null, settings: null };
+
+      await Promise.all([
+        writeDomainFile(driveCtx, { domainName: 'trades', userDataFolderId: ensured.folderIds.userData, data: tradesPayload }).then((f) => { newFileIds.trades = f.id; }),
+        writeDomainFile(driveCtx, { domainName: 'journal', userDataFolderId: ensured.folderIds.userData, data: journalPayload }).then((f) => { newFileIds.journal = f.id; }),
+        writeDomainFile(driveCtx, { domainName: 'settings', userDataFolderId: ensured.folderIds.userData, data: settingsPayload }).then((f) => { newFileIds.settings = f.id; }),
+        writeDomainFile(driveCtx, { domainName: 'accounts', userDataFolderId: ensured.folderIds.userData, data: accountsPayload }),
+        writeDomainFile(driveCtx, { domainName: 'account_settings', userDataFolderId: ensured.folderIds.userData, data: accountSettingsPayload }),
+        writeDomainFile(driveCtx, { domainName: 'app_settings', userDataFolderId: ensured.folderIds.userData, data: appSettingsPayload })
+      ]);
+
+      const metaPayload = buildMetadataPayload({
+        owner: session.user,
+        folderIds: ensured.folderIds,
+        revisions: { trades: 1, journal: 1, settings: 1 },
+        checksums,
+        counts: { trades: (legacySnap.trades || []).length },
+        migratedLocalHash: '',
+        nowIso
+      });
+      const metaRes = await writeDomainFile(driveCtx, {
+        domainName: 'metadata',
+        userDataFolderId: ensured.folderIds.userData,
+        data: metaPayload
+      });
+      newFileIds.metadata = metaRes.id;
+      migratedToTradeSyncLabs = true;
+      remoteDb = await readDatabase(driveCtx, { ownerSub: session.user.sub, cachedFolderIds: ensured.folderIds });
+    } else {
+      remoteDb.folderExists = true;
+      remoteDb.rootName = 'TradeSync Labs';
+      remoteDb.folderIds = ensured.folderIds;
+    }
+  }
+
+  let accountsJson = null;
+  let accountSettingsJson = null;
+  let appSettingsJson = null;
+  if (remoteDb.folderIds && remoteDb.folderIds.userData) {
+    try {
+      const filesMap = await listUserDataFiles(driveCtx, remoteDb.folderIds.userData);
+      const [accRes, accSetRes, appSetRes] = await Promise.all([
+        filesMap.accounts ? readJsonFile(driveCtx, filesMap.accounts.id).catch(() => null) : Promise.resolve(null),
+        filesMap.account_settings ? readJsonFile(driveCtx, filesMap.account_settings.id).catch(() => null) : Promise.resolve(null),
+        filesMap.app_settings ? readJsonFile(driveCtx, filesMap.app_settings.id).catch(() => null) : Promise.resolve(null)
+      ]);
+      accountsJson = accRes;
+      accountSettingsJson = accSetRes;
+      appSettingsJson = appSetRes;
+    } catch {}
+  }
 
   return sendJson(res, 200, {
     ok: true,
     mode: 'full',
     folderExists: Boolean(remoteDb.folderExists),
     rootName: remoteDb.rootName || null,
+    migratedToTradeSyncLabs,
+    migratedBackupsCount,
     folderIds: remoteDb.folderIds,
     fileIds: remoteDb.fileIds,
     exists: remoteDb.exists,
@@ -103,6 +226,9 @@ async function _handleGet(req, res) {
     journal: remoteDb.journal,
     settings: remoteDb.settings,
     accounts: remoteDb.accounts,
+    accountsJson,
+    accountSettingsJson,
+    appSettingsJson,
     user: session.user
   });
 }
@@ -203,17 +329,21 @@ async function _handlePost(req, res) {
   }
 
   let folderIds = remoteDb.folderIds;
+  let writingToNewCanonical = false;
   if (
     !folderIds ||
     !folderIds.root ||
     !folderIds.userData ||
+    remoteDb.rootName !== 'TradeSync Labs' ||
     (body.createSafetyBackup && remoteDb.exists && !folderIds.backups)
   ) {
     const ensured = await ensureFolderStructure(
       driveCtx,
-      session.user.sub,
-      folderIds || body.cachedFolderIds || {}
+      session.user.sub
     );
+    if (remoteDb.rootName !== 'TradeSync Labs') {
+      writingToNewCanonical = true;
+    }
     folderIds = ensured.folderIds;
   }
 
@@ -233,10 +363,12 @@ async function _handlePost(req, res) {
   }
 
   const nowIso = new Date().toISOString();
-  const fileIds = Object.assign(
-    { metadata: null, trades: null, journal: null, settings: null },
-    remoteDb.fileIds || {}
-  );
+  const fileIds = writingToNewCanonical
+    ? { metadata: null, trades: null, journal: null, settings: null }
+    : Object.assign(
+        { metadata: null, trades: null, journal: null, settings: null },
+        remoteDb.fileIds || {}
+      );
 
   const currentRevs = normalizeRemoteRevisions(remoteDb.metadata);
   const currentChecksums = (remoteDb.metadata && remoteDb.metadata.checksums) || {};
@@ -298,6 +430,42 @@ async function _handlePost(req, res) {
         data: settingsPayload
       }).then((f) => {
         fileIds.settings = f.id;
+      })
+    );
+  }
+
+  // Always keep separate TradeSync Labs files updated (accounts.json, account_settings.json, app_settings.json)
+  if (folderIds && folderIds.userData) {
+    const existingDomainFiles = await listUserDataFiles(driveCtx, folderIds.userData).catch(() => ({}));
+    const { accountsPayload, accountSettingsPayload, appSettingsPayload } = buildSplitDomainPayloads({
+      snapshot,
+      userEmail: session.user.email || '',
+      nowIso
+    });
+    if (Array.isArray(snapshot.accounts) && snapshot.accounts.length > 0) {
+      uploads.push(
+        writeDomainFile(driveCtx, {
+          domainName: 'accounts',
+          userDataFolderId: folderIds.userData,
+          fileId: existingDomainFiles.accounts ? existingDomainFiles.accounts.id : null,
+          data: accountsPayload
+        })
+      );
+      uploads.push(
+        writeDomainFile(driveCtx, {
+          domainName: 'account_settings',
+          userDataFolderId: folderIds.userData,
+          fileId: existingDomainFiles.account_settings ? existingDomainFiles.account_settings.id : null,
+          data: accountSettingsPayload
+        })
+      );
+    }
+    uploads.push(
+      writeDomainFile(driveCtx, {
+        domainName: 'app_settings',
+        userDataFolderId: folderIds.userData,
+        fileId: existingDomainFiles.app_settings ? existingDomainFiles.app_settings.id : null,
+        data: appSettingsPayload
       })
     );
   }

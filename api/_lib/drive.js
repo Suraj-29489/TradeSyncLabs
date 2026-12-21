@@ -844,17 +844,21 @@ async function listUserDataFiles(ctx, userDataFolderId) {
   const map = {
     metadata: null,
     trades: null,
+    accounts: null,
+    account_settings: null,
+    app_settings: null,
     journal: null,
-    settings: null,
-    accounts: null
+    settings: null
   };
 
   const domainByFilename = {
     [DATA_FILENAMES.metadata]: 'metadata',
     [DATA_FILENAMES.trades]: 'trades',
+    [DATA_FILENAMES.accounts]: 'accounts',
+    [DATA_FILENAMES.account_settings]: 'account_settings',
+    [DATA_FILENAMES.app_settings]: 'app_settings',
     [DATA_FILENAMES.journal]: 'journal',
-    [DATA_FILENAMES.settings]: 'settings',
-    'accounts.json': 'accounts'
+    [DATA_FILENAMES.settings]: 'settings'
   };
 
   for (const file of files) {
@@ -1168,7 +1172,7 @@ async function createBackupSnapshot(ctx, { backupsFolderId, reason = 'manual', b
   }
   const ts = new Date().toISOString().replace(/[:.]/g, '-');
   const safeReason = String(reason || 'manual').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 32);
-  const name = `tradefourge-backup-${ts}-${safeReason}.json`;
+  const name = `tradesync-backup-${ts}-${safeReason}.json`;
   return createFileInFolder(ctx, {
     name,
     parentId: backupsFolderId,
@@ -1179,6 +1183,45 @@ async function createBackupSnapshot(ctx, { backupsFolderId, reason = 'manual', b
       backupReason: safeReason
     }
   });
+}
+
+async function migrateLegacyBackupsToCanonical(ctx, { canonicalBackupsFolderId, legacyBackupFolderIds = [] }) {
+  if (!canonicalBackupsFolderId) return 0;
+  const legacyIds = Array.from(new Set(legacyBackupFolderIds.filter((id) => id && id !== canonicalBackupsFolderId)));
+  if (legacyIds.length === 0) return 0;
+
+  const existingCanonical = await listBackups(ctx, [canonicalBackupsFolderId], 50);
+  const existingNames = new Set(existingCanonical.map((b) => String(b.name || '')));
+  const legacyBackups = await listBackups(ctx, legacyIds, 25);
+
+  let copied = 0;
+  for (const b of legacyBackups) {
+    const origName = String(b.name || '');
+    const newName = origName.replace(/^tradefourge-backup-/i, 'tradesync-backup-').replace(/^tradeforge-backup-/i, 'tradesync-backup-');
+    if (existingNames.has(newName) || existingNames.has(origName)) continue;
+    try {
+      await driveRequest({
+        ...ctx,
+        url: `${ctx.endpoints.driveApiUrl}/${encodeURIComponent(b.id)}/copy?fields=id,name,createdTime`,
+        method: 'POST',
+        headers: { 'Content-Type': JSON_MIME },
+        body: JSON.stringify({
+          name: newName,
+          parents: [canonicalBackupsFolderId],
+          appProperties: {
+            tradefourgeApp: 'true',
+            tradefourgeRole: 'backup',
+            migratedFrom: origName
+          }
+        })
+      });
+      existingNames.add(newName);
+      copied += 1;
+    } catch {
+      // Skip individual copy failure without aborting migration
+    }
+  }
+  return copied;
 }
 
 async function inspectLegacyBackupsFolderIds(ctx, primaryRootId = null) {
@@ -1306,6 +1349,7 @@ module.exports = {
   hasLegacyDataHint,
   inspectLegacyBackupsFolderIds,
   createBackupSnapshot,
+  migrateLegacyBackupsToCanonical,
   listBackups,
   readOwnedBackupFile,
   deleteOwnedBackupFile,

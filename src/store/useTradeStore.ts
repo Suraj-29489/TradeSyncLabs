@@ -651,14 +651,26 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         });
       }
 
-      const remoteAccountsRaw = data.settings?.tradingAccounts || data.accounts;
-      const hasRemoteAccounts = Array.isArray(remoteAccountsRaw) && remoteAccountsRaw.length > 0;
-      const mergedAccounts = hasRemoteAccounts
+      const remoteAccountsRaw =
+        data.accountsJson?.accounts || data.settings?.tradingAccounts || data.accounts;
+      const remoteAccounts = Array.isArray(remoteAccountsRaw) && remoteAccountsRaw.length > 0
         ? normalizeAccounts(remoteAccountsRaw)
-        : get().accounts;
-      if (hasRemoteAccounts) {
-        saveAccountsToStorage(mergedAccounts, get().user?.sub);
+        : [];
+      const localAccounts = get().accounts;
+      // Union merge accounts so locally created accounts (e.g. demo inr) are never lost and sync to Drive
+      const accountMap = new Map(remoteAccounts.map((a) => [a.id, a]));
+      for (const localAcc of localAccounts) {
+        if (!accountMap.has(localAcc.id)) {
+          accountMap.set(localAcc.id, localAcc);
+        } else {
+          const rAcc = accountMap.get(localAcc.id)!;
+          if ((localAcc.startingBalance || 0) > 0 && !(rAcc.startingBalance > 0)) {
+            accountMap.set(localAcc.id, localAcc);
+          }
+        }
       }
+      const mergedAccounts = normalizeAccounts(Array.from(accountMap.values()));
+      saveAccountsToStorage(mergedAccounts, get().user?.sub);
 
       const { merged } = mergeTradesDeduplicated(get().trades, remoteTrades);
       saveTradesToStorage(merged, get().user?.sub);
@@ -688,6 +700,18 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
           lastSyncedAt: new Date().toISOString(),
         },
       });
+
+      // Push back if local had extra trades/accounts (e.g. demo inr) or if we just migrated to TradeSync Labs
+      const needsPushBack =
+        merged.length > remoteTrades.length ||
+        mergedAccounts.length > remoteAccounts.length ||
+        Boolean(data.migratedToTradeSyncLabs);
+      if (needsPushBack) {
+        void get().pushSnapshotToDrive();
+      }
+      if (data.migratedToTradeSyncLabs || (data.migratedBackupsCount && data.migratedBackupsCount > 0)) {
+        void get().fetchBackups();
+      }
     } catch (err) {
       console.error('[TradeSync Drive Sync] Network or parse error:', err);
       set({
@@ -713,6 +737,9 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
           snapshot: {
             schemaVersion: 2,
             updatedAt: new Date().toISOString(),
+            selectedAccountId: get().selectedAccountId,
+            theme: get().theme,
+            dateRangeFilter: get().dateRange,
             trades: get().trades,
             accounts: get().accounts,
             journal: get().dayJournals,
@@ -720,6 +747,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
               currency: get().currency,
               startingCapital: get().startingCapital,
               theme: get().theme,
+              selectedAccountId: get().selectedAccountId,
+              dateRangeFilter: get().dateRange,
             },
           },
         }),
@@ -788,6 +817,9 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
           snapshot: {
             schemaVersion: 2,
             updatedAt: new Date().toISOString(),
+            selectedAccountId: get().selectedAccountId,
+            theme: get().theme,
+            dateRangeFilter: get().dateRange,
             trades: get().trades,
             accounts: get().accounts,
             journal: get().dayJournals,
@@ -795,6 +827,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
               currency: get().currency,
               startingCapital: get().startingCapital,
               theme: get().theme,
+              selectedAccountId: get().selectedAccountId,
+              dateRangeFilter: get().dateRange,
             },
           },
         }),
