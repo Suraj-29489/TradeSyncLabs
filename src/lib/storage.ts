@@ -1,13 +1,16 @@
-import type { CurrencyCode, DayJournalEntry, ThemeId, Trade } from '@/types/trade';
+import { isRealTrade } from '@/lib/analytics';
+import type { CurrencyCode, DayJournalEntry, ThemeId, Trade, TradingAccount } from '@/types/trade';
 
 const KEYS = {
   TRADES: 'tradefourge_trades',
+  ACCOUNTS: 'tradefourge_accounts',
   THEME: 'tradefourge_theme',
   SETTINGS: 'tradefourge_settings',
   CURRENCY: 'tradefourge_currency',
   STARTING_CAPITAL: 'tradefourge_starting_capital',
   DAY_JOURNALS: 'tradesync_day_journals',
   DELETED_UIDS: 'tradefourge_deleted_uids',
+  LAST_ACCOUNT_ID: 'tradesync_last_account_id',
 };
 
 function hashSub(sub: string): string {
@@ -36,11 +39,13 @@ export function buildTradeUid(t: Trade): string {
 export function mergeTradesDeduplicated(existing: Trade[], incoming: Trade[]): { merged: Trade[]; addedCount: number } {
   const map = new Map<string, Trade>();
   for (const t of existing) {
+    if (!isRealTrade(t)) continue;
     const uid = buildTradeUid(t);
     map.set(uid, { ...t, uid });
   }
   let addedCount = 0;
   for (const t of incoming) {
+    if (!isRealTrade(t)) continue;
     const uid = buildTradeUid(t);
     if (!map.has(uid)) {
       addedCount++;
@@ -67,7 +72,12 @@ export function loadTradesFromStorage(userSub?: string | null): Trade[] {
     const raw = localStorage.getItem(key) || localStorage.getItem(KEYS.TRADES);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const cleaned = parsed.filter((t) => isRealTrade(t));
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(key, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch {
     return [];
   }
@@ -177,5 +187,109 @@ export function saveDayJournals(journals: Record<string, DayJournalEntry>, userS
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(getScopedKey(KEYS.DAY_JOURNALS, userSub), JSON.stringify(journals));
+  } catch {}
+}
+
+export const DEFAULT_ACCOUNTS: TradingAccount[] = [
+  {
+    id: 'exness_standard',
+    name: 'Exness Account',
+    broker: 'Exness',
+    currency: 'INR',
+    startingBalance: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'exness_cents',
+    name: 'Cents Account',
+    broker: 'Exness',
+    currency: 'USD',
+    startingBalance: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+];
+
+const TEST_ACCOUNT_PATTERN = /^(ger|sfgs|asdf|qwerty|test\d*|xxx+|aaa+)$/i;
+
+function isTestOrFragmentAccount(name: string, id: string): boolean {
+  if (id === 'exness_standard' || id === 'exness_cents') return false;
+  const trimmed = name.trim();
+  if (trimmed.length < 2) return true;
+  if (TEST_ACCOUNT_PATTERN.test(trimmed)) return true;
+  return false;
+}
+
+export function normalizeAccounts(raw: unknown): TradingAccount[] {
+  if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_ACCOUNTS;
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  const out: TradingAccount[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Partial<TradingAccount>;
+    const id = String(obj.id || '').trim();
+    const name = String(obj.name || id).trim();
+    if (!id || seenIds.has(id)) continue;
+    if (isTestOrFragmentAccount(name, id)) continue;
+    const nameKey = name.toLowerCase();
+    if (seenNames.has(nameKey)) continue;
+    seenIds.add(id);
+    seenNames.add(nameKey);
+    out.push({
+      id,
+      name,
+      broker: String(obj.broker || 'Exness').trim(),
+      currency: obj.currency === 'USD' || obj.currency === 'INR' ? obj.currency : 'INR',
+      startingBalance: Number.isFinite(Number(obj.startingBalance)) ? Math.max(0, Number(obj.startingBalance)) : 0,
+      createdAt: typeof obj.createdAt === 'string' && obj.createdAt ? obj.createdAt : new Date().toISOString(),
+    });
+  }
+  return out.length > 0 ? out : DEFAULT_ACCOUNTS;
+}
+
+export function loadAccountsFromStorage(userSub?: string | null): TradingAccount[] {
+  if (typeof window === 'undefined') return DEFAULT_ACCOUNTS;
+  try {
+    const scopedKey = getScopedKey(KEYS.ACCOUNTS, userSub);
+    const raw = localStorage.getItem(scopedKey) || localStorage.getItem(KEYS.ACCOUNTS);
+    if (!raw) return DEFAULT_ACCOUNTS;
+    const parsed = JSON.parse(raw);
+    const cleaned = normalizeAccounts(parsed);
+    // Persist cleanup back to localStorage if any test/duplicate entries were stripped
+    if (Array.isArray(parsed) && cleaned.length !== parsed.length) {
+      localStorage.setItem(scopedKey, JSON.stringify(cleaned));
+    }
+    return cleaned;
+  } catch {
+    return DEFAULT_ACCOUNTS;
+  }
+}
+
+export function saveAccountsToStorage(accounts: TradingAccount[], userSub?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(getScopedKey(KEYS.ACCOUNTS, userSub), JSON.stringify(accounts));
+  } catch {}
+}
+
+export function loadLastAccountId(userSub?: string | null): string {
+  if (typeof window === 'undefined') return 'all';
+  try {
+    return (
+      localStorage.getItem(getScopedKey(KEYS.LAST_ACCOUNT_ID, userSub)) ||
+      localStorage.getItem(KEYS.LAST_ACCOUNT_ID) ||
+      'all'
+    );
+  } catch {
+    return 'all';
+  }
+}
+
+export function saveLastAccountId(accountId: string, userSub?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const val = accountId || 'all';
+    localStorage.setItem(getScopedKey(KEYS.LAST_ACCOUNT_ID, userSub), val);
+    localStorage.setItem(KEYS.LAST_ACCOUNT_ID, val);
   } catch {}
 }

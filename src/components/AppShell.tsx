@@ -15,7 +15,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CalendarJournalDrawer } from '@/components/CalendarJournalDrawer';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ImportModal } from '@/components/ImportModal';
@@ -49,8 +49,9 @@ export function AppShell() {
   const setActiveView = useTradeStore((s) => s.setActiveView);
   const sidebarCollapsed = useTradeStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useTradeStore((s) => s.toggleSidebar);
-  const selectedAccount = useTradeStore((s) => s.selectedAccount);
-  const setSelectedAccount = useTradeStore((s) => s.setSelectedAccount);
+  const accounts = useTradeStore((s) => s.accounts);
+  const selectedAccountId = useTradeStore((s) => s.selectedAccountId);
+  const setSelectedAccountId = useTradeStore((s) => s.setSelectedAccountId);
   const dateRange = useTradeStore((s) => s.dateRange);
   const setDateRange = useTradeStore((s) => s.setDateRange);
   const trades = useTradeStore((s) => s.trades);
@@ -59,11 +60,78 @@ export function AppShell() {
   const openGatewayHub = useTradeStore((s) => s.openGatewayHub);
   const signOut = useTradeStore((s) => s.signOut);
   const setImportModalOpen = useTradeStore((s) => s.setImportModalOpen);
+  const setPendingImportFile = useTradeStore((s) => s.setPendingImportFile);
+  const showToast = useTradeStore((s) => s.showToast);
   const setCommandPaletteOpen = useTradeStore((s) => s.setCommandPaletteOpen);
   const clearAllTrades = useTradeStore((s) => s.clearAllTrades);
   const toast = useTradeStore((s) => s.toast);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [globalDragOver, setGlobalDragOver] = useState(false);
+  const dragDepthRef = useRef(0);
+
+  // Global drag-and-drop CSV / XLSX / JSON import anywhere on the app
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) =>
+      Array.from(e.dataTransfer?.types || []).includes('Files');
+
+    const onDragEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      dragDepthRef.current += 1;
+      setGlobalDragOver(true);
+    };
+
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'copy';
+      }
+    };
+
+    const onDragLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) {
+        setGlobalDragOver(false);
+      }
+    };
+
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      dragDepthRef.current = 0;
+      setGlobalDragOver(false);
+
+      const files = Array.from(e.dataTransfer?.files || []);
+      const valid = files.find((f) =>
+        /\.(csv|xlsx|xls|json)$/i.test(f.name)
+      );
+      if (!valid) {
+        showToast('Please drop a .csv, .xlsx, .xls, or .json trade file.', 'error');
+        return;
+      }
+      setPendingImportFile(valid);
+      setImportModalOpen(true);
+    };
+
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [setPendingImportFile, setImportModalOpen, showToast]);
 
   const initial = (user?.name || user?.email || 'U').trim().charAt(0).toUpperCase();
 
@@ -107,14 +175,17 @@ export function AppShell() {
               {VIEW_TITLES[activeView]}
             </h1>
             <select
-              value={selectedAccount}
-              onChange={(e) => setSelectedAccount(e.target.value)}
+              value={selectedAccountId}
+              onChange={(e) => setSelectedAccountId(e.target.value)}
               aria-label="Account Filter"
-              className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1 text-xs font-semibold text-[var(--text-main)] outline-none"
+              className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
             >
               <option value="all">All Accounts</option>
-              <option value="exness_standard">Exness Account</option>
-              <option value="exness_cents">Cents Account</option>
+              {accounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.name} ({acc.broker})
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -369,6 +440,30 @@ export function AppShell() {
       <CommandPalette />
       <ImportModal />
       <ParrotCompanion />
+
+      {/* Full-Screen Drag & Drop CSV Overlay */}
+      <AnimatePresence>
+        {globalDragOver && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="pointer-events-none fixed inset-0 z-[9998] flex items-center justify-center bg-[#0B0E14]/80 backdrop-blur-sm"
+          >
+            <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[var(--accent-primary)] bg-[var(--bg-card)] px-10 py-8 text-center shadow-2xl">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--bg-nav-selected)] text-[var(--accent-primary)]">
+                <Upload className="h-7 w-7" />
+              </div>
+              <div className="font-display text-lg font-bold text-[var(--text-main)]">
+                Drop CSV file to import trades
+              </div>
+              <div className="text-xs text-[var(--text-muted)]">
+                You&apos;ll confirm the target account right after dropping
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {toast && (

@@ -6,7 +6,16 @@ export type ViewName = 'dashboard' | 'analytics' | 'tradelog' | 'reports' | 'set
 
 export type EquityChartMode = 'cumulative' | 'daily' | 'weekly' | 'monthly';
 
-export type AccountFilter = 'all' | 'exness_standard' | 'exness_cents' | string;
+export type AccountFilter = 'all' | string;
+
+export interface TradingAccount {
+  id: string;
+  name: string;
+  broker: string;
+  currency: CurrencyCode;
+  startingBalance: number;
+  createdAt: string;
+}
 
 export interface DateRangeFilter {
   mode: 'all' | 'last30' | 'custom';

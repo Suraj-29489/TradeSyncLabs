@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { isRealTrade } from '@/lib/analytics';
 import type { Trade, TradeSide } from '@/types/trade';
 
 function cleanNum(val: unknown): number {
@@ -74,23 +75,77 @@ export function parseCsvTrades(text: string, fileName = ''): { trades: Trade[]; 
   if (rows.length < 2) return { trades: [], broker: 'unknown' };
 
   const headers = rows[0].map((h) => h.toLowerCase().trim());
-  const findCol = (patterns: string[]) =>
-    headers.findIndex((h) => patterns.some((p) => h.includes(p)));
+  const findCol = (exact: string[], fuzzy: string[] = [], exclude: string[] = []) => {
+    const exactIdx = headers.findIndex((h) => exact.includes(h));
+    if (exactIdx >= 0) return exactIdx;
+    return headers.findIndex(
+      (h) =>
+        !exclude.some((ex) => h.includes(ex)) &&
+        fuzzy.some((p) => h.includes(p))
+    );
+  };
 
-  const idxTicket = findCol(['ticket', 'position', 'deal', 'order', 'id']);
-  const idxSymbol = findCol(['symbol', 'instrument', 'pair', 'asset']);
-  const idxType = findCol(['type', 'side', 'direction', 'action']);
-  const idxLots = findCol(['lots', 'volume', 'size', 'qty', 'quantity']);
-  const idxOpenTime = findCol(['open_time', 'open time', 'opening_time', 'entry time', 'time']);
-  const idxCloseTime = findCol(['close_time', 'close time', 'closing_time', 'exit time']);
-  const idxOpenPrice = findCol(['open_price', 'open price', 'entry', 'opening price']);
-  const idxClosePrice = findCol(['close_price', 'close price', 'exit', 'closing price']);
-  const idxSl = findCol(['stop_loss', 'sl', 's/l']);
-  const idxTp = findCol(['take_profit', 'tp', 't/p']);
-  const idxCommission = findCol(['commission', 'fee']);
-  const idxSwap = findCol(['swap']);
-  const idxProfit = findCol(['profit', 'pnl', 'net_pnl', 'net pnl', 'profit_usd']);
-  const idxReason = findCol(['close_reason', 'reason', 'comment']);
+  const idxTicket = findCol(
+    ['ticket', 'position_id', 'position', 'deal', 'order', 'id'],
+    ['ticket', 'position', 'deal', 'order'],
+    ['size', 'time', 'price']
+  );
+  const idxSymbol = findCol(
+    ['symbol', 'instrument', 'pair', 'asset'],
+    ['symbol', 'instrument', 'pair', 'asset']
+  );
+  const idxType = findCol(
+    ['type', 'side', 'direction', 'action'],
+    ['type', 'side', 'direction', 'action'],
+    ['reason', 'comment']
+  );
+  const idxLots = findCol(
+    ['lots', 'volume', 'size', 'qty', 'quantity', 'original_position_size'],
+    ['lots', 'volume', 'size', 'qty'],
+    ['equity', 'margin']
+  );
+  const idxOpenTime = findCol(
+    ['opening_time_utc', 'open_time_utc', 'opening_time', 'open_time', 'open time', 'opening time', 'entry_time', 'entry time', 'time'],
+    ['open_time', 'opening_time', 'entry time'],
+    ['close', 'closing', 'exit', 'price']
+  );
+  const idxCloseTime = findCol(
+    ['closing_time_utc', 'close_time_utc', 'closing_time', 'close_time', 'close time', 'closing time', 'exit_time', 'exit time'],
+    ['close_time', 'closing_time', 'exit time'],
+    ['open', 'opening', 'entry', 'price', 'reason']
+  );
+  const idxOpenPrice = findCol(
+    ['opening_price', 'open_price', 'open price', 'opening price', 'entry_price', 'entry price', 'entry'],
+    ['opening_price', 'open_price', 'open price', 'entry price'],
+    ['time', 'date', 'utc']
+  );
+  const idxClosePrice = findCol(
+    ['closing_price', 'close_price', 'close price', 'closing price', 'exit_price', 'exit price', 'exit'],
+    ['closing_price', 'close_price', 'close price', 'exit price'],
+    ['time', 'date', 'utc', 'reason']
+  );
+  const idxSl = findCol(
+    ['stop_loss', 'sl', 's/l', 'stop loss'],
+    ['stop_loss', 'stop loss', 's/l'],
+    ['take', 'profit']
+  );
+  const idxTp = findCol(
+    ['take_profit', 'tp', 't/p', 'take profit'],
+    ['take_profit', 'take profit', 't/p'],
+    ['stop', 'loss']
+  );
+  const idxCommission = findCol(['commission', 'fee', 'comm'], ['commission', 'fee']);
+  const idxSwap = findCol(['swap', 'rollover'], ['swap']);
+  const idxProfit = findCol(
+    ['profit', 'net_profit', 'net profit', 'net_pnl', 'net pnl', 'pnl', 'realized_pnl', 'profit_usd', 'profit_inr', 'profit/loss', 'p&l'],
+    ['profit', 'pnl'],
+    ['take_profit', 'take profit', 'stop_loss', 'stop loss', 'tp', 'sl']
+  );
+  const idxReason = findCol(
+    ['close_reason', 'reason', 'comment', 'exit_reason'],
+    ['close_reason', 'reason', 'comment'],
+    ['price', 'time']
+  );
 
   const isExness = headers.some((h) => h.includes('opening_time_utc') || h.includes('closing_time_utc') || h.includes('profit_usd'));
   const broker = isExness ? 'exness' : 'csv';
@@ -102,7 +157,17 @@ export function parseCsvTrades(text: string, fileName = ''): { trades: Trade[]; 
 
     const symbol = idxSymbol >= 0 ? row[idxSymbol] : '';
     const typeRaw = idxType >= 0 ? row[idxType] : '';
-    if (!symbol || /^(balance|credit|deposit|withdrawal|total)/i.test(symbol) || /^(balance|credit)/i.test(typeRaw)) {
+    const reasonRaw = idxReason >= 0 ? row[idxReason] : '';
+    const lotsCheck = cleanNum(idxLots >= 0 ? row[idxLots] : 0);
+    const nonTradeRe =
+      /\b(balance|deposit|withdrawal|withdraw|credit|bonus|correction|rebate|funding|transfer|initial\s+balance|starting\s+balance|total)\b/i;
+    if (
+      !symbol ||
+      nonTradeRe.test(symbol) ||
+      nonTradeRe.test(typeRaw) ||
+      (lotsCheck <= 0 && nonTradeRe.test(reasonRaw)) ||
+      /^(initial\s+)?deposit$|^balance$|^withdrawal$|^credit$/i.test(reasonRaw.trim())
+    ) {
       continue;
     }
 
@@ -115,7 +180,7 @@ export function parseCsvTrades(text: string, fileName = ''): { trades: Trade[]; 
     const swap = cleanNum(idxSwap >= 0 ? row[idxSwap] : 0);
     const netPnl = profit + commission + swap;
 
-    trades.push({
+    const parsedTrade: Trade = {
       id: `${ticket}_${closeTime}_${r}`,
       ticket,
       symbol: symbol.trim(),
@@ -134,7 +199,10 @@ export function parseCsvTrades(text: string, fileName = ''): { trades: Trade[]; 
       closeReason: idxReason >= 0 ? row[idxReason].toLowerCase() : 'unknown',
       accountId: detectAccountFromSymbol(symbol, fileName),
       broker,
-    });
+    };
+    if (isRealTrade(parsedTrade)) {
+      trades.push(parsedTrade);
+    }
   }
 
   return { trades, broker };
@@ -178,7 +246,8 @@ export async function parseTradeFile(file: File): Promise<{ trades: Trade[]; for
   const text = await file.text();
   if (name.endsWith('.json')) {
     const parsed = JSON.parse(text);
-    const list: Trade[] = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.trades) ? parsed.trades : [];
+    const rawList: Trade[] = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.trades) ? parsed.trades : [];
+    const list = rawList.filter((t) => isRealTrade(t));
     return { trades: list, format: 'json' };
   }
   const res = parseCsvTrades(text, file.name);

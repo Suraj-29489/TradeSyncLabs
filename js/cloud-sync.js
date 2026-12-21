@@ -250,21 +250,50 @@
     },
 
     buildBackupBundle({ snapshot, owner, reason = 'manual', nowIso = new Date().toISOString() }) {
+      const tradesPayload = this.buildTradesPayload(snapshot, nowIso);
+      const tradesArray = Array.isArray(tradesPayload.trades) ? tradesPayload.trades : [];
+      const accountsArray = Array.isArray(snapshot.accounts) ? snapshot.accounts : [];
+      const settingsPayload = this.buildSettingsPayload(snapshot, owner, nowIso);
+      settingsPayload.defaultCurrency = settingsPayload.currency || 'USD';
+      settingsPayload.activeTheme = settingsPayload.theme || 'obsidian';
+      settingsPayload.selectedAccountId = snapshot.selectedAccountId || 'all';
+      settingsPayload.tradingAccounts = accountsArray;
+
       return {
-        schemaVersion: SCHEMA_VERSION,
+        schemaVersion: 2,
+        updatedAt: nowIso,
+        source: 'web',
         backupReason: reason,
         createdAt: nowIso,
         owner: owner ? { sub: owner.sub, email: owner.email, name: owner.name } : null,
-        trades: this.buildTradesPayload(snapshot, nowIso),
+        // Priority 1: Full CSV trade ledger
+        trades: tradesArray,
+        // Priority 2: All user-created accounts
+        accounts: accountsArray,
+        // Priority 3: User preferences
+        settings: settingsPayload,
+        // Preserve journal notes & rules for zero data loss
         journal: this.buildJournalPayload(snapshot, nowIso),
-        settings: this.buildSettingsPayload(snapshot, owner, nowIso)
+        deletedUids: tradesPayload.deletedUids || [],
+        lastImport: tradesPayload.lastImport || null
       };
     },
 
     extractSnapshotFromRemoteDb(remoteDb = {}) {
-      const tradesObj = remoteDb.trades || {};
+      const rawTradesNode = remoteDb.trades;
+      const tradesObj = Array.isArray(rawTradesNode)
+        ? {
+            trades: rawTradesNode,
+            deletedUids: Array.isArray(remoteDb.deletedUids) ? remoteDb.deletedUids : [],
+            lastImport: remoteDb.lastImport || null,
+            updatedAt: remoteDb.updatedAt || null
+          }
+        : (rawTradesNode || {});
       const journalObj = remoteDb.journal || {};
-      const accountsObj = remoteDb.accounts || {};
+      const rawAccountsNode = remoteDb.accounts;
+      const accountsObj = Array.isArray(rawAccountsNode)
+        ? { accounts: rawAccountsNode }
+        : (rawAccountsNode || {});
       const settingsObj = remoteDb.settings || {};
 
       const notes = typeof journalObj.notes === 'string'

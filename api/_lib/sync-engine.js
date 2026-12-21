@@ -402,10 +402,21 @@ function computeDomainChecksums({ tradesPayload, journalPayload, settingsPayload
 }
 
 function extractSnapshotFromRemoteDb(remoteDb = {}) {
-  const tradesObj = remoteDb.trades || {};
+  const rawTradesNode = remoteDb.trades;
+  const tradesObj = Array.isArray(rawTradesNode)
+    ? {
+        trades: rawTradesNode,
+        deletedUids: Array.isArray(remoteDb.deletedUids) ? remoteDb.deletedUids : [],
+        lastImport: remoteDb.lastImport || null,
+        updatedAt: remoteDb.updatedAt || null
+      }
+    : (rawTradesNode || {});
   const journalObj = remoteDb.journal || {};
   const settingsObj = remoteDb.settings || {};
-  const accountsObj = remoteDb.accounts || {};
+  const rawAccountsNode = remoteDb.accounts;
+  const accountsObj = Array.isArray(rawAccountsNode)
+    ? { accounts: rawAccountsNode }
+    : (rawAccountsNode || {});
 
   const notes = typeof journalObj.notes === 'string'
     ? journalObj.notes
@@ -433,19 +444,52 @@ function extractSnapshotFromRemoteDb(remoteDb = {}) {
   };
   if (Array.isArray(settingsObj.tradingAccounts)) {
     extracted.accounts = settingsObj.tradingAccounts;
+  } else if (Array.isArray(settingsObj.accounts)) {
+    extracted.accounts = settingsObj.accounts;
+  } else if (Array.isArray(accountsObj.accounts)) {
+    extracted.accounts = accountsObj.accounts;
+  } else if (Array.isArray(remoteDb.accounts)) {
+    extracted.accounts = remoteDb.accounts;
+  }
+  if (settingsObj.selectedAccountId) {
+    extracted.selectedAccountId = String(settingsObj.selectedAccountId);
+  }
+  if (settingsObj.activeTheme && !extracted.theme) {
+    extracted.theme = normalizeTheme(settingsObj.activeTheme);
+  }
+  if (settingsObj.defaultCurrency && !extracted.currency) {
+    extracted.currency = String(settingsObj.defaultCurrency).toUpperCase();
   }
   return extracted;
 }
 
 function buildBackupBundle({ snapshot, owner, reason = 'manual', nowIso = new Date().toISOString() }) {
+  const tradesPayload = buildTradesPayload(snapshot, nowIso);
+  const tradesArray = Array.isArray(tradesPayload.trades) ? tradesPayload.trades : [];
+  const accountsArray = Array.isArray(snapshot.accounts) ? snapshot.accounts : [];
+  const settingsPayload = buildSettingsPayload(snapshot, owner, nowIso);
+  settingsPayload.defaultCurrency = settingsPayload.currency || 'USD';
+  settingsPayload.activeTheme = settingsPayload.theme || 'obsidian';
+  settingsPayload.selectedAccountId = snapshot.selectedAccountId || 'all';
+  settingsPayload.tradingAccounts = accountsArray;
+
   return {
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: 2,
+    updatedAt: nowIso,
+    source: 'web',
     backupReason: reason,
     createdAt: nowIso,
     owner: owner ? { sub: owner.sub, email: owner.email, name: owner.name } : null,
-    trades: buildTradesPayload(snapshot, nowIso),
+    // Priority 1: Full CSV trade ledger
+    trades: tradesArray,
+    // Priority 2: All user-created accounts
+    accounts: accountsArray,
+    // Priority 3: User preferences
+    settings: settingsPayload,
+    // Preserve journal notes & rules for zero data loss
     journal: buildJournalPayload(snapshot, nowIso),
-    settings: buildSettingsPayload(snapshot, owner, nowIso)
+    deletedUids: tradesPayload.deletedUids || [],
+    lastImport: tradesPayload.lastImport || null
   };
 }
 

@@ -11,6 +11,30 @@ import type {
   WeeklyBucket,
 } from '@/types/trade';
 
+const NON_TRADE_PATTERN =
+  /\b(balance|deposit|withdrawal|withdraw|credit|bonus|correction|rebate|funding|transfer|initial\s+balance|starting\s+balance|total)\b/i;
+
+export function isRealTrade(t: Partial<Trade>): boolean {
+  if (!t || typeof t !== 'object') return false;
+  const symbol = String(t.symbol || '').trim();
+  const type = String(t.type || '').trim();
+  const reason = String(t.closeReason || '').trim();
+  const notes = String(t.notes || '').trim();
+  const ticket = String(t.ticket || t.id || '').trim();
+
+  if (!symbol || !ticket) return false;
+  if (NON_TRADE_PATTERN.test(symbol)) return false;
+  if (NON_TRADE_PATTERN.test(type)) return false;
+  if (
+    (Number(t.lots) || 0) <= 0 &&
+    (NON_TRADE_PATTERN.test(reason) || NON_TRADE_PATTERN.test(notes))
+  ) {
+    return false;
+  }
+  if (/^(initial\s+)?deposit$|^balance$|^withdrawal$|^credit$/i.test(reason)) return false;
+  return true;
+}
+
 export function getTradeNetPnl(t: Trade): number {
   if (typeof t.netPnl === 'number' && Number.isFinite(t.netPnl)) return t.netPnl;
   const p = Number(t.profit || 0);
@@ -41,7 +65,7 @@ export function filterTrades(
   selectedAccount: AccountFilter = 'all',
   dateRange: DateRangeFilter = { mode: 'all' }
 ): Trade[] {
-  let list = trades;
+  let list = trades.filter((t) => isRealTrade(t));
 
   if (selectedAccount && selectedAccount !== 'all') {
     list = list.filter((t) => (t.accountId || 'exness_standard') === selectedAccount);
@@ -80,7 +104,9 @@ function normalizeExitReason(raw?: string): 'tp' | 'sl' | 'user' | 'so' | 'unkno
 }
 
 export function computeMetrics(trades: Trade[]): TradeMetrics {
-  const sorted = [...trades].sort((a, b) => {
+  const sorted = trades
+    .filter((t) => isRealTrade(t))
+    .sort((a, b) => {
     const ta = new Date(a.closeTime || a.openTime || 0).getTime();
     const tb = new Date(b.closeTime || b.openTime || 0).getTime();
     return ta - tb;

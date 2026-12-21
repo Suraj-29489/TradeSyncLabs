@@ -98,6 +98,7 @@ export function ParrotCompanion() {
   const trades = useTradeStore((s) => s.trades);
   const filteredTrades = useTradeStore((s) => s.filteredTrades);
   const metrics = useTradeStore((s) => s.metrics);
+  const accounts = useTradeStore((s) => s.accounts);
   const currency = useTradeStore((s) => s.currency);
   const selectedAccount = useTradeStore((s) => s.selectedAccount);
   const dateRange = useTradeStore((s) => s.dateRange);
@@ -249,11 +250,14 @@ export function ParrotCompanion() {
 
   // Build compact live TradeSync context for Gemini
   const buildLiveContext = useCallback(() => {
-    const accountBreakdown = (['all', 'exness_standard', 'exness_cents'] as AccountFilter[]).map((acc) => {
-      const subset = filterTrades(trades, acc, dateRange);
+    const accountBreakdown = [
+      { id: 'all', name: 'All Accounts' },
+      ...accounts.map((a) => ({ id: a.id, name: `${a.name} (${a.broker})` })),
+    ].map((acc) => {
+      const subset = filterTrades(trades, acc.id, dateRange);
       const m = computeMetrics(subset);
       return {
-        account: acc === 'all' ? 'All Accounts' : acc === 'exness_standard' ? 'Exness Account' : 'Cents Account',
+        account: acc.name,
         trades: m.totalTrades,
         netPnl: Number(m.netPnl.toFixed(2)),
         winRate: Number(m.winRate.toFixed(1)),
@@ -317,7 +321,7 @@ export function ParrotCompanion() {
       recentTrades,
       recentJournalNotes: recentDays,
     };
-  }, [trades, filteredTrades, metrics, currency, activeView, selectedAccount, dateRange, startingCapital, dayJournals]);
+  }, [trades, accounts, filteredTrades, metrics, currency, activeView, selectedAccount, dateRange, startingCapital, dayJournals]);
 
   const executeSafeAction = useCallback(
     (action: ParrotAction) => {
