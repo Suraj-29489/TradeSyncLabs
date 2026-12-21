@@ -21,8 +21,8 @@ const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const JSON_MIME = 'application/json';
 
 const FOLDER_NAMES = {
-  ROOT: 'TradeFourge',
-  LEGACY_ROOTS: ['TradeForge'],
+  ROOT: 'TradeSync Labs',
+  LEGACY_ROOTS: ['TradeFourge', 'TradeForge'],
   USER_DATA: 'User Data',
   BACKUPS: 'Backups',
   EXPORTS: 'Exports',
@@ -32,6 +32,9 @@ const FOLDER_NAMES = {
 const DATA_FILENAMES = {
   metadata: 'metadata.json',
   trades: 'trades.json',
+  accounts: 'accounts.json',
+  account_settings: 'account_settings.json',
+  app_settings: 'app_settings.json',
   journal: 'journal.json',
   settings: 'settings.json'
 };

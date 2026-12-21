@@ -655,7 +655,7 @@ export function SettingsView() {
               Google Account &amp; Google Drive Cloud Storage
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Per-user cloud storage in <code>My Drive / TradeFourge /</code> (isolated by Google account)
+              Per-user cloud storage in <code>My Drive / TradeSync Labs /</code> (isolated by Google account)
             </p>
           </div>
           <span className="rounded-full border border-[var(--profit-border)] bg-[var(--profit-bg)] px-2.5 py-0.5 font-mono-num text-[10px] font-bold text-[var(--profit)] uppercase">
@@ -670,7 +670,21 @@ export function SettingsView() {
                 {user?.email || 'Not signed in'}
               </div>
               <div className="text-xs text-[var(--text-muted)]">
-                Folder path: <code>My Drive / TradeFourge / User Data/</code>, <code>Backups/</code>
+                Folder path: <code>My Drive / TradeSync Labs / User Data/</code>, <code>Backups/</code>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5 font-mono-num text-[10px] font-semibold">
+                <span className="rounded-md border border-[var(--profit-border)] bg-[var(--profit-bg)] px-2 py-0.5 text-[var(--profit)]">
+                  trades.json &bull; {trades.length}
+                </span>
+                <span className="rounded-md border border-[var(--border-color)] bg-[var(--bg-lowest)] px-2 py-0.5 text-[var(--text-main)]">
+                  accounts.json &bull; {accounts.length}
+                </span>
+                <span className="rounded-md border border-[var(--border-color)] bg-[var(--bg-lowest)] px-2 py-0.5 text-[var(--text-muted)]">
+                  account_settings.json &bull; {accounts.length}
+                </span>
+                <span className="rounded-md border border-[var(--border-color)] bg-[var(--bg-lowest)] px-2 py-0.5 text-[var(--text-muted)]">
+                  app_settings.json
+                </span>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -710,7 +724,7 @@ export function SettingsView() {
               <div className="max-h-56 divide-y divide-[var(--border-subtle)] overflow-y-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-lowest)] pr-1">
                 {backups.length === 0 ? (
                   <div className="p-4 text-center text-xs text-[var(--text-dim)]">
-                    No backup snapshots found in My Drive / TradeFourge / Backups.
+                    No backup snapshots found in My Drive / TradeSync Labs / Backups.
                   </div>
                 ) : (
                   backups.map((b) => (

@@ -14,18 +14,39 @@ function normalizeTimestamp(raw: unknown): string {
   if (!raw) return '';
   const s = String(raw).trim();
   if (!s) return '';
-  // Exness / MT5 format: "2026.12.14 14:32:00" or "2026-12-14T14:32:00.000Z"
-  const dotMatch = s.match(/^(\d{4})\.(\d{2})\.(\d{2})[T\s](\d{2}:\d{2}(?::\d{2})?)/);
+
+  // Exness / MT5 dot format: "2026.12.14 14:32:00"
+  const dotMatch = s.match(/^(\d{4})\.(\d{2})\.(\d{2})(?:[T\s](\d{2}:\d{2}(?::\d{2})?))?/);
   if (dotMatch) {
-    const time = dotMatch[4].length === 5 ? `${dotMatch[4]}:00` : dotMatch[4];
+    const time = dotMatch[4] ? (dotMatch[4].length === 5 ? `${dotMatch[4]}:00` : dotMatch[4]) : '00:00:00';
     return `${dotMatch[1]}-${dotMatch[2]}-${dotMatch[3]}T${time}Z`;
   }
-  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}:\d{2}(?::\d{2})?)/);
+
+  // ISO-8601 format: "2026-12-21T06:02:52" or "2026-12-21 06:02:52" (force UTC Z if no offset)
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}:\d{2}(?::\d{2})?))?/);
   if (isoMatch) {
-    const time = isoMatch[4].length === 5 ? `${isoMatch[4]}:00` : isoMatch[4];
+    const time = isoMatch[4] ? (isoMatch[4].length === 5 ? `${isoMatch[4]}:00` : isoMatch[4]) : '00:00:00';
     return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}T${time}Z`;
   }
-  const d = new Date(s);
+
+  // Slash or dash DMY format: "21/12/2026 06:02:52" or "01/12/2026"
+  const dmyMatch = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:[T\s](\d{2}:\d{2}(?::\d{2})?))?/);
+  if (dmyMatch) {
+    const p1 = Number(dmyMatch[1]);
+    const p2 = Number(dmyMatch[2]);
+    // Default ambiguous dates to DD/MM/YYYY (standard broker export), only flip if p2 > 12
+    const day = p2 > 12 ? p2 : p1;
+    const month = p2 > 12 ? p1 : p2;
+    const yyyy = dmyMatch[3];
+    const mm = String(month).padStart(2, '0');
+    const dd = String(day).padStart(2, '0');
+    const time = dmyMatch[4] ? (dmyMatch[4].length === 5 ? `${dmyMatch[4]}:00` : dmyMatch[4]) : '00:00:00';
+    return `${yyyy}-${mm}-${dd}T${time}Z`;
+  }
+
+  // Fallback: ensure UTC parsing if no timezone offset is present
+  const hasTz = /(Z|[+-]\d{2}:\d{2})$/i.test(s);
+  const d = new Date(hasTz ? s : `${s}Z`);
   return Number.isNaN(d.getTime()) ? s : d.toISOString();
 }
 

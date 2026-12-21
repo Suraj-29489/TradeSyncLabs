@@ -711,6 +711,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         body: JSON.stringify({
           action: 'push',
           snapshot: {
+            schemaVersion: 2,
+            updatedAt: new Date().toISOString(),
             trades: get().trades,
             accounts: get().accounts,
             journal: get().dayJournals,
@@ -784,6 +786,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
           action: 'create',
           reason: 'manual',
           snapshot: {
+            schemaVersion: 2,
+            updatedAt: new Date().toISOString(),
             trades: get().trades,
             accounts: get().accounts,
             journal: get().dayJournals,
@@ -797,7 +801,7 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok) {
-        get().showToast('Saved snapshot to My Drive / TradeFourge / Backups', 'success');
+        get().showToast('Saved snapshot to My Drive / TradeSync Labs / Backups', 'success');
         await get().fetchBackups();
       } else {
         const msg = data?.message || data?.code || `HTTP ${res.status}`;

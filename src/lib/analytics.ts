@@ -44,10 +44,13 @@ export function getTradeNetPnl(t: Trade): number {
 }
 
 export function getTradeDateKey(t: Trade): string {
+  // Always group by closing date (closing_time_utc) in consistent UTC
   const raw = t.closeTime || t.openTime || '';
   if (!raw) return '';
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
-  const d = new Date(raw);
+  const s = String(raw).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const hasTz = /(Z|[+-]\d{2}:\d{2})$/i.test(s);
+  const d = new Date(hasTz ? s : `${s}Z`);
   if (Number.isNaN(d.getTime())) return '';
   return d.toISOString().slice(0, 10);
 }

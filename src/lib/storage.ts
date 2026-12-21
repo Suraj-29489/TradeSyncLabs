@@ -28,12 +28,17 @@ export function getScopedKey(baseKey: string, userSub?: string | null): string {
 }
 
 export function buildTradeUid(t: Trade): string {
+  const accountId = String(t.accountId || 'exness_standard').trim().toLowerCase();
+  const ticket = String(t.ticket || '').replace(/^#/, '').trim();
+  if (ticket) {
+    // Strict deduplication by unique ticket ID per accountId
+    return `${accountId}::${ticket}`;
+  }
   if (t.uid) return t.uid;
-  const ticket = String(t.ticket || t.id || '').replace(/^#/, '').trim();
   const sym = String(t.symbol || '').trim().toUpperCase();
   const close = String(t.closeTime || '').replace(/\.000Z$/, 'Z').trim();
   const pnl = Number(t.netPnl ?? t.profit ?? 0).toFixed(2);
-  return `${ticket}|${sym}|${close}|${pnl}`;
+  return `${accountId}::${sym}|${close}|${pnl}`;
 }
 
 export function mergeTradesDeduplicated(existing: Trade[], incoming: Trade[]): { merged: Trade[]; addedCount: number } {

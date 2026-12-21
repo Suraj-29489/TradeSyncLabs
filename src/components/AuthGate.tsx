@@ -75,7 +75,7 @@ export function AuthGate() {
           <p>
             Your journal syncs privately inside your own Google Drive (
             <code className="rounded bg-[#1A2332] px-1 py-0.5 text-[11px] text-[#E2E8F0]">
-              My Drive / TradeFourge
+              My Drive / TradeSync Labs
             </code>
             ) via <code className="text-[11px]">drive.file</code> scope.
           </p>
