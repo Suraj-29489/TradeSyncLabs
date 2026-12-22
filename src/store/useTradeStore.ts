@@ -5,18 +5,26 @@ import { computeMetrics, filterTrades } from '@/lib/analytics';
 import {
   DEFAULT_ACCOUNTS,
   loadAccountsFromStorage,
+  loadCachedDriveFolderIds,
+  loadCachedUser,
   loadCurrencyPreference,
   loadDayJournals,
+  loadDeletedAccountIds,
   loadLastAccountId,
+  loadSelectedAccountIds,
   loadStartingCapital,
   loadThemePreference,
   loadTradesFromStorage,
   mergeTradesDeduplicated,
   normalizeAccounts,
   saveAccountsToStorage,
+  saveCachedDriveFolderIds,
+  saveCachedUser,
   saveCurrencyPreference,
   saveDayJournals,
+  saveDeletedAccountIds,
   saveLastAccountId,
+  saveSelectedAccountIds,
   saveStartingCapital,
   saveThemePreference,
   saveTradesToStorage,
@@ -63,8 +71,10 @@ interface TradeStoreState {
 
   // Filters & Data
   accounts: TradingAccount[];
+  deletedAccountIds: string[];
   selectedAccount: AccountFilter;
   selectedAccountId: AccountFilter;
+  selectedAccountIds: string[];
   dateRange: DateRangeFilter;
   trades: Trade[];
   filteredTrades: Trade[];
@@ -96,6 +106,8 @@ interface TradeStoreState {
   setStartingCapital: (capital: number | null) => void;
   setSelectedAccount: (account: AccountFilter) => void;
   setSelectedAccountId: (accountId: AccountFilter) => void;
+  setSelectedAccountIds: (ids: string[]) => void;
+  toggleAccountFilter: (accountId: string) => void;
   setDateRange: (range: DateRangeFilter) => void;
 
   addAccount: (input: {
@@ -121,7 +133,7 @@ interface TradeStoreState {
   saveDayJournal: (entry: DayJournalEntry) => void;
 
   syncWithDrive: () => Promise<void>;
-  pushSnapshotToDrive: () => Promise<void>;
+  pushSnapshotToDrive: (opts?: { allowEmptyOverwrite?: boolean }) => Promise<void>;
   fetchBackups: () => Promise<void>;
   createBackup: () => Promise<void>;
   restoreBackup: (fileId: string) => Promise<void>;
@@ -129,12 +141,32 @@ interface TradeStoreState {
 
 const emptyMetrics = computeMetrics([]);
 
-function recompute(trades: Trade[], account: AccountFilter, dateRange: DateRangeFilter) {
+function recompute(
+  trades: Trade[],
+  account: AccountFilter | string[],
+  dateRange: DateRangeFilter
+) {
   const filtered = filterTrades(trades, account, dateRange);
   return {
     filteredTrades: filtered,
     metrics: computeMetrics(filtered),
   };
+}
+
+function resolveCapitalForSelection(
+  accounts: TradingAccount[],
+  selectedIds: string[],
+  userSub?: string | null
+): number | null {
+  if (selectedIds.length > 0) {
+    const selectedSet = new Set(selectedIds);
+    const sum = accounts
+      .filter((a) => selectedSet.has(a.id))
+      .reduce((s, a) => s + (a.startingBalance > 0 ? a.startingBalance : 0), 0);
+    return sum > 0 ? sum : null;
+  }
+  const sumAll = accounts.reduce((s, a) => s + (a.startingBalance > 0 ? a.startingBalance : 0), 0);
+  return sumAll > 0 ? sumAll : loadStartingCapital(userSub);
 }
 
 export const useTradeStore = create<TradeStoreState>((set, get) => ({
@@ -157,8 +189,10 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
   startingCapital: null,
 
   accounts: DEFAULT_ACCOUNTS,
+  deletedAccountIds: [],
   selectedAccount: 'all',
   selectedAccountId: 'all',
+  selectedAccountIds: [],
   dateRange: { mode: 'all' },
   trades: [],
   filteredTrades: [],
@@ -190,7 +224,50 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
       sidebarCollapsed = localStorage.getItem('tradefourge_sidebar_collapsed') === 'true';
     } catch {}
 
-    set({ theme, sidebarCollapsed, initialized: true, authLoading: true });
+    set({ theme, sidebarCollapsed, initialized: true });
+
+    // Instant local-first hydration if user session was cached (zero loading spinner delay!)
+    const cachedUser = loadCachedUser();
+    if (cachedUser) {
+      const localTrades = loadTradesFromStorage(cachedUser.sub);
+      const deletedIds = loadDeletedAccountIds(cachedUser.sub);
+      const deletedSet = new Set(deletedIds);
+      const accounts = loadAccountsFromStorage(cachedUser.sub).filter((a) => !deletedSet.has(a.id));
+      const currency = loadCurrencyPreference(cachedUser.sub);
+      const dayJournals = loadDayJournals(cachedUser.sub);
+      const savedIds = loadSelectedAccountIds(cachedUser.sub).filter((id) =>
+        accounts.some((a) => a.id === id)
+      );
+      const resolvedSingle = savedIds.length === 1 ? savedIds[0] : 'all';
+      const startingCapital = resolveCapitalForSelection(accounts, savedIds, cachedUser.sub);
+      const { filteredTrades, metrics } = recompute(localTrades, savedIds, get().dateRange);
+
+      let activeApp: string | null = null;
+      try {
+        activeApp = sessionStorage.getItem(GATEWAY_APP_KEY);
+      } catch {}
+
+      set({
+        authLoading: false,
+        isAuthenticated: true,
+        user: cachedUser,
+        gatewayOpen: activeApp !== 'tradesync',
+        accounts,
+        deletedAccountIds: deletedIds,
+        selectedAccount: resolvedSingle,
+        selectedAccountId: resolvedSingle,
+        selectedAccountIds: savedIds,
+        trades: localTrades,
+        filteredTrades,
+        metrics,
+        currency,
+        startingCapital,
+        dayJournals,
+        cloudStatus: { isCloudActive: true, status: 'syncing' },
+      });
+    } else {
+      set({ authLoading: true });
+    }
 
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 6000) : null;
@@ -203,62 +280,53 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
       const data = await res.json();
       if (res.ok && data?.authenticated && data?.user) {
         const user: AuthUser = data.user;
-        const localTrades = loadTradesFromStorage(user.sub);
-        const accounts = loadAccountsFromStorage(user.sub);
-        const currency = loadCurrencyPreference(user.sub);
-        const dayJournals = loadDayJournals(user.sub);
+        saveCachedUser(user);
+        if (!cachedUser || cachedUser.sub !== user.sub) {
+          const localTrades = loadTradesFromStorage(user.sub);
+          const deletedIds = loadDeletedAccountIds(user.sub);
+          const deletedSet = new Set(deletedIds);
+          const accounts = loadAccountsFromStorage(user.sub).filter((a) => !deletedSet.has(a.id));
+          const currency = loadCurrencyPreference(user.sub);
+          const dayJournals = loadDayJournals(user.sub);
+          const savedIds = loadSelectedAccountIds(user.sub).filter((id) =>
+            accounts.some((a) => a.id === id)
+          );
+          const resolvedSingle = savedIds.length === 1 ? savedIds[0] : 'all';
+          const startingCapital = resolveCapitalForSelection(accounts, savedIds, user.sub);
+          const { filteredTrades, metrics } = recompute(localTrades, savedIds, get().dateRange);
 
-        const savedAccId = loadLastAccountId(user.sub);
-        const resolvedAccId =
-          savedAccId === 'all' || accounts.some((a) => a.id === savedAccId)
-            ? savedAccId
-            : 'all';
-        if (resolvedAccId !== savedAccId) {
-          saveLastAccountId(resolvedAccId, user.sub);
+          let activeApp: string | null = null;
+          try {
+            activeApp = sessionStorage.getItem(GATEWAY_APP_KEY);
+          } catch {}
+
+          set({
+            authLoading: false,
+            isAuthenticated: true,
+            user,
+            gatewayOpen: activeApp !== 'tradesync',
+            accounts,
+            deletedAccountIds: deletedIds,
+            selectedAccount: resolvedSingle,
+            selectedAccountId: resolvedSingle,
+            selectedAccountIds: savedIds,
+            trades: localTrades,
+            filteredTrades,
+            metrics,
+            currency,
+            startingCapital,
+            dayJournals,
+            cloudStatus: { isCloudActive: true, status: 'syncing' },
+          });
         }
 
-        const accObj = resolvedAccId !== 'all' ? accounts.find((a) => a.id === resolvedAccId) : null;
-        const sumCap = accounts.reduce((s, a) => s + (a.startingBalance > 0 ? a.startingBalance : 0), 0);
-        const startingCapital =
-          accObj
-            ? accObj.startingBalance > 0
-              ? accObj.startingBalance
-              : null
-            : sumCap > 0
-              ? sumCap
-              : loadStartingCapital(user.sub);
-
-        const { filteredTrades, metrics } = recompute(localTrades, resolvedAccId, get().dateRange);
-
-        let activeApp: string | null = null;
-        try {
-          activeApp = sessionStorage.getItem(GATEWAY_APP_KEY);
-        } catch {}
-
-        set({
-          authLoading: false,
-          isAuthenticated: true,
-          user,
-          gatewayOpen: activeApp !== 'tradesync',
-          accounts,
-          selectedAccount: resolvedAccId,
-          selectedAccountId: resolvedAccId,
-          trades: localTrades,
-          filteredTrades,
-          metrics,
-          currency,
-          startingCapital,
-          dayJournals,
-          cloudStatus: { isCloudActive: true, status: 'syncing' },
-        });
-
-        // Background single-fetch hydration from Google Drive
-        void get().syncWithDrive();
-        void get().fetchBackups();
+        // Single background sync from Google Drive (fetchBackups runs after sync to avoid double workspace scan)
+        void get().syncWithDrive().then(() => get().fetchBackups());
         return;
       }
+      saveCachedUser(null);
     } catch {
-      // Fall through to unauthenticated login gate
+      if (cachedUser) return;
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
     }
@@ -308,6 +376,7 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
   },
 
   async signOut() {
+    saveCachedUser(null);
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
@@ -413,33 +482,56 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
   },
 
   setSelectedAccount(account) {
-    const { filteredTrades, metrics } = recompute(get().trades, account, get().dateRange);
-    const sub = get().user?.sub;
-    saveLastAccountId(account, sub);
-    const accounts = get().accounts;
-    let nextCapital: number | null = null;
-    if (account && account !== 'all') {
-      const acc = accounts.find((a) => a.id === account);
-      nextCapital = acc && acc.startingBalance > 0 ? acc.startingBalance : null;
-    } else {
-      const sum = accounts.reduce((s, a) => s + (a.startingBalance > 0 ? a.startingBalance : 0), 0);
-      nextCapital = sum > 0 ? sum : loadStartingCapital(sub);
-    }
-    set({
-      selectedAccount: account,
-      selectedAccountId: account,
-      filteredTrades,
-      metrics,
-      startingCapital: nextCapital,
-    });
+    const ids = !account || account === 'all' ? [] : [account];
+    get().setSelectedAccountIds(ids);
   },
 
   setSelectedAccountId(accountId) {
     get().setSelectedAccount(accountId);
   },
 
+  setSelectedAccountIds(ids) {
+    const sub = get().user?.sub;
+    const accounts = get().accounts;
+    const clean = Array.from(new Set(ids.filter((id) => accounts.some((a) => a.id === id))));
+    // If every account is checked, normalize to [] ("All Accounts")
+    const normalized = clean.length === accounts.length && accounts.length > 0 ? [] : clean;
+    const single = normalized.length === 1 ? normalized[0] : 'all';
+    saveSelectedAccountIds(normalized, sub);
+    const nextCapital = resolveCapitalForSelection(accounts, normalized, sub);
+    const { filteredTrades, metrics } = recompute(get().trades, normalized, get().dateRange);
+    set({
+      selectedAccount: single,
+      selectedAccountId: single,
+      selectedAccountIds: normalized,
+      filteredTrades,
+      metrics,
+      startingCapital: nextCapital,
+    });
+  },
+
+  toggleAccountFilter(accountId) {
+    if (accountId === 'all') {
+      get().setSelectedAccountIds([]);
+      return;
+    }
+    const accounts = get().accounts;
+    const current = get().selectedAccountIds;
+    // If currently "All Accounts" ([]), clicking one account selects ONLY that account
+    if (current.length === 0) {
+      get().setSelectedAccountIds([accountId]);
+      return;
+    }
+    const exists = current.includes(accountId);
+    const next = exists
+      ? current.filter((id) => id !== accountId)
+      : [...current, accountId];
+    // If unselecting the last selected account, fall back to All Accounts ([])
+    get().setSelectedAccountIds(next);
+  },
+
   setDateRange(range) {
-    const { filteredTrades, metrics } = recompute(get().trades, get().selectedAccount, range);
+    const { filteredTrades, metrics } = recompute(get().trades, get().selectedAccountIds, range);
     set({ dateRange: range, filteredTrades, metrics });
   },
 
@@ -508,6 +600,7 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
 
   async deleteAccount(accountId, mode) {
     const sub = get().user?.sub;
+    const nextDeleted = Array.from(new Set([...get().deletedAccountIds, accountId]));
     const nextAccounts = get().accounts.filter((a) => a.id !== accountId);
     const nextTrades =
       mode === 'purge'
@@ -518,18 +611,22 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
               : t
           );
 
-    const nextSelected = get().selectedAccount === accountId ? 'all' : get().selectedAccount;
-    if (nextSelected !== get().selectedAccount) {
-      saveLastAccountId(nextSelected, sub);
-    }
+    const nextIds = get().selectedAccountIds.filter((id) => id !== accountId);
+    const nextSelected = nextIds.length === 1 ? nextIds[0] : 'all';
+    saveDeletedAccountIds(nextDeleted, sub);
+    saveSelectedAccountIds(nextIds, sub);
     saveAccountsToStorage(nextAccounts, sub);
     saveTradesToStorage(nextTrades, sub);
-    const { filteredTrades, metrics } = recompute(nextTrades, nextSelected, get().dateRange);
+    const nextCapital = resolveCapitalForSelection(nextAccounts, nextIds, sub);
+    const { filteredTrades, metrics } = recompute(nextTrades, nextIds, get().dateRange);
     set({
       accounts: nextAccounts,
+      deletedAccountIds: nextDeleted,
       trades: nextTrades,
       selectedAccount: nextSelected,
       selectedAccountId: nextSelected,
+      selectedAccountIds: nextIds,
+      startingCapital: nextCapital,
       filteredTrades,
       metrics,
     });
@@ -538,8 +635,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
       'info'
     );
     if (get().isAuthenticated) {
-      // Non-blocking background sync so UI modals dismiss immediately
-      void get().pushSnapshotToDrive();
+      // Immediately push deletion + deletedAccountIds to Google Drive so it never resurrects
+      void get().pushSnapshotToDrive({ allowEmptyOverwrite: nextTrades.length === 0 });
     }
   },
 
@@ -614,8 +711,19 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     if (!get().isAuthenticated) return;
     set({ cloudStatus: { ...get().cloudStatus, isCloudActive: true, status: 'syncing' } });
     try {
-      const res = await fetch('/api/drive/sync?mode=full', { cache: 'no-store' });
+      const cachedIds = loadCachedDriveFolderIds(get().user?.sub);
+      const qs = new URLSearchParams({ mode: 'full' });
+      if (cachedIds?.root) qs.set('rootId', cachedIds.root);
+      if (cachedIds?.userData) qs.set('userDataId', cachedIds.userData);
+      if (cachedIds?.backups) qs.set('backupsId', cachedIds.backups);
+      if (cachedIds?.exports) qs.set('exportsId', cachedIds.exports);
+
+      const res = await fetch(`/api/drive/sync?${qs.toString()}`, { cache: 'no-store' });
       const data = await res.json().catch(() => null);
+
+      if (res.ok && data?.folderIds) {
+        saveCachedDriveFolderIds(data.folderIds, get().user?.sub);
+      }
 
       if (!res.ok || !data?.ok) {
         const msg = data?.message || data?.code || `HTTP ${res.status}`;
@@ -651,13 +759,24 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         });
       }
 
+      const remoteDeletedRaw =
+        data.accountsJson?.deletedAccountIds ||
+        data.appSettingsJson?.deletedAccountIds ||
+        [];
+      const mergedDeletedSet = new Set<string>([
+        ...get().deletedAccountIds,
+        ...(Array.isArray(remoteDeletedRaw) ? remoteDeletedRaw.map(String) : []),
+      ]);
+      const mergedDeletedIds = Array.from(mergedDeletedSet);
+      saveDeletedAccountIds(mergedDeletedIds, get().user?.sub);
+
       const remoteAccountsRaw =
         data.accountsJson?.accounts || data.settings?.tradingAccounts || data.accounts;
       const remoteAccounts = Array.isArray(remoteAccountsRaw) && remoteAccountsRaw.length > 0
-        ? normalizeAccounts(remoteAccountsRaw)
+        ? normalizeAccounts(remoteAccountsRaw).filter((a) => !mergedDeletedSet.has(a.id))
         : [];
-      const localAccounts = get().accounts;
-      // Union merge accounts so locally created accounts (e.g. demo inr) are never lost and sync to Drive
+      const localAccounts = get().accounts.filter((a) => !mergedDeletedSet.has(a.id));
+      // Union merge non-deleted accounts so locally created accounts sync to Drive without resurrecting deleted ones
       const accountMap = new Map(remoteAccounts.map((a) => [a.id, a]));
       for (const localAcc of localAccounts) {
         if (!accountMap.has(localAcc.id)) {
@@ -669,28 +788,36 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
           }
         }
       }
-      const mergedAccounts = normalizeAccounts(Array.from(accountMap.values()));
+      const mergedAccounts = normalizeAccounts(Array.from(accountMap.values())).filter(
+        (a) => !mergedDeletedSet.has(a.id)
+      );
       saveAccountsToStorage(mergedAccounts, get().user?.sub);
 
-      const { merged } = mergeTradesDeduplicated(get().trades, remoteTrades);
+      const filteredRemoteTrades = remoteTrades.filter(
+        (t) => !mergedDeletedSet.has(t.accountId || 'exness_standard')
+      );
+      const { merged } = mergeTradesDeduplicated(
+        get().trades.filter((t) => !mergedDeletedSet.has(t.accountId || 'exness_standard')),
+        filteredRemoteTrades
+      );
       saveTradesToStorage(merged, get().user?.sub);
 
-      // Preserve saved selectedAccountId if it still exists in mergedAccounts
-      const currentSelected = get().selectedAccount;
-      const resolvedSelected =
-        currentSelected === 'all' || mergedAccounts.some((a) => a.id === currentSelected)
-          ? currentSelected
-          : 'all';
-      if (resolvedSelected !== currentSelected) {
-        saveLastAccountId(resolvedSelected, get().user?.sub);
-      }
+      const nextIds = get().selectedAccountIds.filter((id) =>
+        mergedAccounts.some((a) => a.id === id)
+      );
+      const resolvedSelected = nextIds.length === 1 ? nextIds[0] : 'all';
+      saveSelectedAccountIds(nextIds, get().user?.sub);
+      const nextCapital = resolveCapitalForSelection(mergedAccounts, nextIds, get().user?.sub);
 
-      const { filteredTrades, metrics } = recompute(merged, resolvedSelected, get().dateRange);
+      const { filteredTrades, metrics } = recompute(merged, nextIds, get().dateRange);
 
       set({
         accounts: mergedAccounts,
+        deletedAccountIds: mergedDeletedIds,
         selectedAccount: resolvedSelected,
         selectedAccountId: resolvedSelected,
+        selectedAccountIds: nextIds,
+        startingCapital: nextCapital,
         trades: merged,
         filteredTrades,
         metrics,
@@ -725,7 +852,7 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     }
   },
 
-  async pushSnapshotToDrive() {
+  async pushSnapshotToDrive(opts) {
     if (!get().isAuthenticated) return;
     set({ cloudStatus: { ...get().cloudStatus, isCloudActive: true, status: 'syncing' } });
     try {
@@ -734,10 +861,13 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'push',
+          forceAllDomains: true,
+          allowEmptyOverwrite: Boolean(opts?.allowEmptyOverwrite),
           snapshot: {
             schemaVersion: 2,
             updatedAt: new Date().toISOString(),
             selectedAccountId: get().selectedAccountId,
+            deletedAccountIds: get().deletedAccountIds,
             theme: get().theme,
             dateRangeFilter: get().dateRange,
             trades: get().trades,
@@ -748,6 +878,7 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
               startingCapital: get().startingCapital,
               theme: get().theme,
               selectedAccountId: get().selectedAccountId,
+              deletedAccountIds: get().deletedAccountIds,
               dateRangeFilter: get().dateRange,
             },
           },
@@ -784,7 +915,11 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
   async fetchBackups() {
     if (!get().isAuthenticated) return;
     try {
-      const res = await fetch('/api/drive/backups', { cache: 'no-store' });
+      const cachedIds = loadCachedDriveFolderIds(get().user?.sub);
+      const url = cachedIds?.backups
+        ? `/api/drive/backups?backupsId=${encodeURIComponent(cachedIds.backups)}`
+        : '/api/drive/backups';
+      const res = await fetch(url, { cache: 'no-store' });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         console.error('[TradeSync Drive Backups] List failed:', {

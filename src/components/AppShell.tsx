@@ -2,8 +2,11 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import * as Popover from '@radix-ui/react-popover';
 import {
   BarChart3,
+  Check,
+  ChevronDown,
   FileText,
   LayoutDashboard,
   LayoutGrid,
@@ -50,8 +53,9 @@ export function AppShell() {
   const sidebarCollapsed = useTradeStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useTradeStore((s) => s.toggleSidebar);
   const accounts = useTradeStore((s) => s.accounts);
-  const selectedAccountId = useTradeStore((s) => s.selectedAccountId);
-  const setSelectedAccountId = useTradeStore((s) => s.setSelectedAccountId);
+  const selectedAccountIds = useTradeStore((s) => s.selectedAccountIds);
+  const toggleAccountFilter = useTradeStore((s) => s.toggleAccountFilter);
+  const setSelectedAccountIds = useTradeStore((s) => s.setSelectedAccountIds);
   const dateRange = useTradeStore((s) => s.dateRange);
   const setDateRange = useTradeStore((s) => s.setDateRange);
   const trades = useTradeStore((s) => s.trades);
@@ -174,19 +178,78 @@ export function AppShell() {
             <h1 className="font-display text-sm font-bold text-[var(--text-main)]">
               {VIEW_TITLES[activeView]}
             </h1>
-            <select
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-              aria-label="Account Filter"
-              className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
-            >
-              <option value="all">All Accounts</option>
-              {accounts.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name} ({acc.broker})
-                </option>
-              ))}
-            </select>
+            <Popover.Root>
+              <Popover.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label="Account Filter"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1 text-xs font-semibold text-[var(--text-main)] transition-colors hover:border-[var(--border-strong)]"
+                >
+                  <span>
+                    {selectedAccountIds.length === 0
+                      ? 'All Accounts'
+                      : selectedAccountIds.length === 1
+                        ? accounts.find((a) => a.id === selectedAccountIds[0])?.name || '1 Account'
+                        : `${selectedAccountIds.length} Accounts`}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                </button>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content
+                  sideOffset={6}
+                  align="start"
+                  className="z-50 min-w-[230px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-1.5 shadow-2xl"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAccountIds([])}
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition-colors hover:bg-[var(--bg-card-hover)] ${
+                      selectedAccountIds.length === 0 ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    <span>All Accounts</span>
+                    <span
+                      className={`flex h-4 w-4 items-center justify-center rounded border ${
+                        selectedAccountIds.length === 0
+                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                          : 'border-[var(--border-strong)]'
+                      }`}
+                    >
+                      {selectedAccountIds.length === 0 && <Check className="h-3 w-3" />}
+                    </span>
+                  </button>
+                  <div className="my-1 border-t border-[var(--border-subtle)]" />
+                  <div className="max-h-56 space-y-0.5 overflow-y-auto">
+                    {accounts.map((acc) => {
+                      const checked = selectedAccountIds.length === 0 || selectedAccountIds.includes(acc.id);
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() => toggleAccountFilter(acc.id)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-main)] transition-colors hover:bg-[var(--bg-card-hover)]"
+                        >
+                          <div className="min-w-0 flex-1 truncate">
+                            <span>{acc.name}</span>{' '}
+                            <span className="text-[10px] text-[var(--text-dim)]">({acc.broker})</span>
+                          </div>
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                              checked
+                                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                                : 'border-[var(--border-strong)]'
+                            }`}
+                          >
+                            {checked && <Check className="h-3 w-3" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
           </div>
         </div>
 

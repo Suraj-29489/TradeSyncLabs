@@ -65,12 +65,17 @@ export function getTradeDurationSeconds(t: Trade): number {
 
 export function filterTrades(
   trades: Trade[],
-  selectedAccount: AccountFilter = 'all',
+  selectedAccount: AccountFilter | string[] = 'all',
   dateRange: DateRangeFilter = { mode: 'all' }
 ): Trade[] {
   let list = trades.filter((t) => isRealTrade(t));
 
-  if (selectedAccount && selectedAccount !== 'all') {
+  if (Array.isArray(selectedAccount)) {
+    if (selectedAccount.length > 0) {
+      const allowed = new Set(selectedAccount);
+      list = list.filter((t) => allowed.has(t.accountId || 'exness_standard'));
+    }
+  } else if (selectedAccount && selectedAccount !== 'all') {
     list = list.filter((t) => (t.accountId || 'exness_standard') === selectedAccount);
   }
 

@@ -39,6 +39,11 @@ module.exports = async function handler(req, res) {
       const { driveCtx } = await requireDriveContext(req, res);
       const query = getQueryParams(req);
       const limit = Math.min(50, Math.max(1, Number(query.get('limit')) || 15));
+      const directBackupsId = query.get('backupsId') || null;
+      if (directBackupsId) {
+        const backups = await listBackups(driveCtx, [directBackupsId], limit);
+        return sendJson(res, 200, { ok: true, folderIds: { backups: directBackupsId }, backups });
+      }
       const ws = await discoverDriveWorkspace(driveCtx, { inspectPayloads: false });
       const backups = ws.allBackupFolderIds && ws.allBackupFolderIds.length > 0
         ? await listBackups(driveCtx, ws.allBackupFolderIds, limit)

@@ -50,13 +50,19 @@ function buildSplitDomainPayloads({ snapshot, userEmail, nowIso }) {
     };
   }
   const s = snapshot.settings && typeof snapshot.settings === 'object' ? snapshot.settings : {};
+  const deletedAccountIds = Array.isArray(snapshot.deletedAccountIds)
+    ? snapshot.deletedAccountIds.map(String).filter(Boolean)
+    : Array.isArray(s.deletedAccountIds)
+      ? s.deletedAccountIds.map(String).filter(Boolean)
+      : [];
   return {
     accountsPayload: {
       schemaVersion: 2,
       userEmail,
       updatedAt: nowIso,
       source: 'web',
-      accounts: accountsList
+      accounts: accountsList,
+      deletedAccountIds
     },
     accountSettingsPayload: {
       schemaVersion: 2,
@@ -71,6 +77,7 @@ function buildSplitDomainPayloads({ snapshot, userEmail, nowIso }) {
       updatedAt: nowIso,
       source: 'web',
       selectedAccountId: snapshot.selectedAccountId || s.selectedAccountId || 'all',
+      deletedAccountIds,
       activeTheme: snapshot.theme || s.theme || 'classic',
       dateRangeFilter: snapshot.dateRangeFilter || s.dateRangeFilter || { mode: 'all' }
     }
@@ -127,8 +134,16 @@ async function _handleGet(req, res) {
     });
   }
 
+  const cachedFolderIds = {
+    root: query.get('rootId') || null,
+    userData: query.get('userDataId') || null,
+    backups: query.get('backupsId') || null,
+    exports: query.get('exportsId') || null
+  };
+
   let remoteDb = await readDatabase(driveCtx, {
-    ownerSub: session.user.sub
+    ownerSub: session.user.sub,
+    cachedFolderIds
   });
 
   let migratedToTradeSyncLabs = false;

@@ -1,9 +1,12 @@
 import { isRealTrade } from '@/lib/analytics';
-import type { CurrencyCode, DayJournalEntry, ThemeId, Trade, TradingAccount } from '@/types/trade';
+import type { AuthUser, CurrencyCode, DayJournalEntry, ThemeId, Trade, TradingAccount } from '@/types/trade';
 
 const KEYS = {
   TRADES: 'tradefourge_trades',
   ACCOUNTS: 'tradefourge_accounts',
+  DELETED_ACCOUNTS: 'tradesync_deleted_account_ids',
+  CACHED_USER: 'tradesync_cached_user',
+  DRIVE_FOLDER_IDS: 'tradesync_drive_folder_ids',
   THEME: 'tradefourge_theme',
   SETTINGS: 'tradefourge_settings',
   CURRENCY: 'tradefourge_currency',
@@ -11,6 +14,7 @@ const KEYS = {
   DAY_JOURNALS: 'tradesync_day_journals',
   DELETED_UIDS: 'tradefourge_deleted_uids',
   LAST_ACCOUNT_ID: 'tradesync_last_account_id',
+  LAST_ACCOUNT_IDS: 'tradesync_last_account_ids',
 };
 
 function hashSub(sub: string): string {
@@ -296,5 +300,97 @@ export function saveLastAccountId(accountId: string, userSub?: string | null): v
     const val = accountId || 'all';
     localStorage.setItem(getScopedKey(KEYS.LAST_ACCOUNT_ID, userSub), val);
     localStorage.setItem(KEYS.LAST_ACCOUNT_ID, val);
+  } catch {}
+}
+
+export function loadSelectedAccountIds(userSub?: string | null): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw =
+      localStorage.getItem(getScopedKey(KEYS.LAST_ACCOUNT_IDS, userSub)) ||
+      localStorage.getItem(KEYS.LAST_ACCOUNT_IDS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+    }
+    const single = loadLastAccountId(userSub);
+    return single && single !== 'all' ? [single] : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSelectedAccountIds(ids: string[], userSub?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const clean = Array.from(new Set(ids.filter((id) => id && id !== 'all')));
+    localStorage.setItem(getScopedKey(KEYS.LAST_ACCOUNT_IDS, userSub), JSON.stringify(clean));
+    localStorage.setItem(KEYS.LAST_ACCOUNT_IDS, JSON.stringify(clean));
+    saveLastAccountId(clean.length === 1 ? clean[0] : 'all', userSub);
+  } catch {}
+}
+
+export function loadDeletedAccountIds(userSub?: string | null): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw =
+      localStorage.getItem(getScopedKey(KEYS.DELETED_ACCOUNTS, userSub)) ||
+      localStorage.getItem(KEYS.DELETED_ACCOUNTS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveDeletedAccountIds(ids: string[], userSub?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const unique = Array.from(new Set(ids.filter(Boolean)));
+    localStorage.setItem(getScopedKey(KEYS.DELETED_ACCOUNTS, userSub), JSON.stringify(unique));
+    localStorage.setItem(KEYS.DELETED_ACCOUNTS, JSON.stringify(unique));
+  } catch {}
+}
+
+export function loadCachedUser(): AuthUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(KEYS.CACHED_USER);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && parsed.sub ? (parsed as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedUser(user: AuthUser | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!user) {
+      localStorage.removeItem(KEYS.CACHED_USER);
+    } else {
+      localStorage.setItem(KEYS.CACHED_USER, JSON.stringify(user));
+    }
+  } catch {}
+}
+
+export function loadCachedDriveFolderIds(userSub?: string | null): Record<string, string> | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(getScopedKey(KEYS.DRIVE_FOLDER_IDS, userSub));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedDriveFolderIds(folderIds: Record<string, string> | null | undefined, userSub?: string | null): void {
+  if (typeof window === 'undefined' || !folderIds) return;
+  try {
+    localStorage.setItem(getScopedKey(KEYS.DRIVE_FOLDER_IDS, userSub), JSON.stringify(folderIds));
   } catch {}
 }

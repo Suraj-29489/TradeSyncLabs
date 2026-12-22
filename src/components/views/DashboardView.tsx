@@ -16,7 +16,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ChevronLeft, ChevronRight, Edit3 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Edit3 } from 'lucide-react';
 import { getTradeNetPnl } from '@/lib/analytics';
 import { formatCurrency, formatDateShort, getCurrencySymbol } from '@/lib/utils';
 import { useTradeStore } from '@/store/useTradeStore';
@@ -24,7 +24,12 @@ import type { EquityChartMode } from '@/types/trade';
 
 export function DashboardView() {
   const metrics = useTradeStore((s) => s.metrics);
+  const trades = useTradeStore((s) => s.trades);
   const filteredTrades = useTradeStore((s) => s.filteredTrades);
+  const accounts = useTradeStore((s) => s.accounts);
+  const selectedAccountIds = useTradeStore((s) => s.selectedAccountIds);
+  const toggleAccountFilter = useTradeStore((s) => s.toggleAccountFilter);
+  const setSelectedAccountIds = useTradeStore((s) => s.setSelectedAccountIds);
   const currency = useTradeStore((s) => s.currency);
   const startingCapital = useTradeStore((s) => s.startingCapital);
   const setStartingCapital = useTradeStore((s) => s.setStartingCapital);
@@ -194,6 +199,49 @@ export function DashboardView() {
 
   return (
     <div className="space-y-4">
+      {/* Multi-Account Select Pill Bar */}
+      {accounts.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3.5 py-2.5">
+          <span className="mr-1 font-mono-num text-[10px] font-bold tracking-wider text-[var(--text-dim)] uppercase">
+            Accounts:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedAccountIds([])}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+              selectedAccountIds.length === 0
+                ? 'border-[var(--accent-primary)] bg-[var(--bg-nav-selected)] text-[var(--text-main)]'
+                : 'border-[var(--border-color)] bg-[var(--bg-lowest)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
+            }`}
+          >
+            {selectedAccountIds.length === 0 && <Check className="h-3 w-3 text-[var(--accent-primary)]" />}
+            <span>All Accounts</span>
+            <span className="font-mono-num text-[10px] text-[var(--text-dim)]">{trades.length}</span>
+          </button>
+
+          {accounts.map((acc) => {
+            const isSelected = selectedAccountIds.includes(acc.id);
+            const accCount = trades.filter((t) => (t.accountId || 'exness_standard') === acc.id).length;
+            return (
+              <button
+                key={acc.id}
+                type="button"
+                onClick={() => toggleAccountFilter(acc.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  isSelected
+                    ? 'border-[var(--accent-primary)] bg-[var(--bg-nav-selected)] text-[var(--text-main)]'
+                    : 'border-[var(--border-color)] bg-[var(--bg-lowest)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
+                }`}
+              >
+                {isSelected && <Check className="h-3 w-3 text-[var(--accent-primary)]" />}
+                <span>{acc.name}</span>
+                <span className="font-mono-num text-[10px] text-[var(--text-dim)]">{accCount}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Row 1: 4 Hero KPI Cards */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         {[
