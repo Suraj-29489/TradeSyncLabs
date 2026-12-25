@@ -27,7 +27,10 @@ interface RequestPayload {
   messages: IncomingMessage[];
   context: Record<string, unknown>;
   annoyanceLevel?: number;
+  preferredModel?: string;
 }
+
+const AVAILABLE_MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'] as const;
 
 const VALID_MOODS = new Set<ParrotMood>([
   'idle',
@@ -179,10 +182,25 @@ export async function POST(req: NextRequest) {
     },
   };
 
-  const models = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+  const preferred =
+    typeof body.preferredModel === 'string' &&
+    (AVAILABLE_MODELS as readonly string[]).includes(body.preferredModel)
+      ? body.preferredModel
+      : null;
+  const models = preferred
+    ? [preferred, ...AVAILABLE_MODELS.filter((m) => m !== preferred)]
+    : [...AVAILABLE_MODELS];
+
+  const attempts: Array<{
+    model: string;
+    status: 'success' | 'failed';
+    latencyMs: number;
+    error?: string;
+  }> = [];
   let lastError = 'Parrot could not respond.';
 
   for (const model of models) {
+    const startedAt = Date.now();
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
@@ -194,6 +212,12 @@ export async function POST(req: NextRequest) {
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         lastError = data?.error?.message || `HTTP ${res.status}`;
+        attempts.push({
+          model,
+          status: 'failed',
+          latencyMs: Date.now() - startedAt,
+          error: lastError,
+        });
         console.error(`[Parrot API] ${model} failed:`, res.status, lastError);
         continue;
       }
@@ -206,13 +230,50 @@ export async function POST(req: NextRequest) {
 
       if (!rawText) {
         lastError = 'Empty response from model.';
+        attempts.push({
+          model,
+          status: 'failed',
+          latencyMs: Date.now() - startedAt,
+          error: lastError,
+        });
         continue;
       }
 
+      const um = data?.usageMetadata || {};
+      const promptTokens = Number(um.promptTokenCount) || 0;
+      const outputTokens = Number(um.candidatesTokenCount) || 0;
+      const totalTokens = Number(um.totalTokenCount) || promptTokens + outputTokens;
+      const thoughtsTokens = Number(um.thoughtsTokenCount) || 0;
+      const cachedTokens = Number(um.cachedContentTokenCount) || 0;
+
+      attempts.push({
+        model,
+        status: 'success',
+        latencyMs: Date.now() - startedAt,
+      });
+
       const result = parseParrotJson(rawText);
-      return NextResponse.json({ ok: true, ...result });
+      return NextResponse.json({
+        ok: true,
+        ...result,
+        modelUsed: model,
+        usage: {
+          promptTokens,
+          outputTokens,
+          totalTokens,
+          thoughtsTokens,
+          cachedTokens,
+        },
+        attempts,
+      });
     } catch (err) {
       lastError = err instanceof Error ? err.message : 'Network error';
+      attempts.push({
+        model,
+        status: 'failed',
+        latencyMs: Date.now() - startedAt,
+        error: lastError,
+      });
       console.error(`[Parrot API] ${model} exception:`, lastError);
     }
   }

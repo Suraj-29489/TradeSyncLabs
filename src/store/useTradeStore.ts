@@ -43,6 +43,8 @@ import type {
   DayJournalEntry,
   ParrotChatMessage,
   ParrotChatSession,
+  ParrotTelemetryState,
+  ParrotTokenUsage,
   ThemeId,
   Trade,
   TradeMetrics,
@@ -88,6 +90,8 @@ interface TradeStoreState {
   dayJournals: Record<string, DayJournalEntry>;
   parrotChats: ParrotChatSession[];
   activeParrotChatId: string | null;
+  parrotPreferredModel: string;
+  parrotTelemetry: ParrotTelemetryState;
 
   // Cloud Sync
   cloudStatus: CloudStatus;
@@ -149,6 +153,12 @@ interface TradeStoreState {
   ) => void;
   deleteParrotChat: (sessionId: string) => void;
   clearActiveParrotChat: () => void;
+  setParrotPreferredModel: (model: string) => void;
+  recordParrotUsage: (payload: {
+    modelUsed: string;
+    usage: ParrotTokenUsage;
+    attempts?: Array<{ model: string; status: 'success' | 'failed'; latencyMs: number; error?: string }>;
+  }) => void;
 
   syncWithDrive: () => Promise<void>;
   pushSnapshotToDrive: (opts?: { allowEmptyOverwrite?: boolean }) => Promise<void>;
@@ -219,6 +229,41 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
   dayJournals: {},
   parrotChats: [],
   activeParrotChatId: null,
+  parrotPreferredModel: 'auto',
+  parrotTelemetry: {
+    activeModel: 'gemini-flash-lite-latest',
+    lastTurnUsage: null,
+    sessionTotals: { promptTokens: 0, outputTokens: 0, totalTokens: 0 },
+    byModel: {
+      'gemini-flash-lite-latest': {
+        model: 'gemini-flash-lite-latest',
+        requests: 0,
+        failures: 0,
+        promptTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        lastStatus: 'idle',
+      },
+      'gemini-flash-latest': {
+        model: 'gemini-flash-latest',
+        requests: 0,
+        failures: 0,
+        promptTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        lastStatus: 'idle',
+      },
+      'gemini-2.5-flash-native-audio-latest': {
+        model: 'gemini-2.5-flash-native-audio-latest',
+        requests: 0,
+        failures: 0,
+        promptTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        lastStatus: 'idle',
+      },
+    },
+  },
 
   cloudStatus: { isCloudActive: false, status: 'local' },
   backups: [],
@@ -820,6 +865,88 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     if (get().isAuthenticated) {
       void get().pushSnapshotToDrive();
     }
+  },
+
+  setParrotPreferredModel(model) {
+    set({ parrotPreferredModel: model || 'auto' });
+  },
+
+  recordParrotUsage({ modelUsed, usage, attempts }) {
+    const prev = get().parrotTelemetry;
+    const nowIso = new Date().toISOString();
+    const nextByModel = { ...prev.byModel };
+
+    // Mark any failed fallback attempts first
+    if (Array.isArray(attempts)) {
+      for (const att of attempts) {
+        if (att.status === 'failed') {
+          const cur = nextByModel[att.model] || {
+            model: att.model,
+            requests: 0,
+            failures: 0,
+            promptTokens: 0,
+            outputTokens: 0,
+            totalTokens: 0,
+            lastStatus: 'error' as const,
+          };
+          nextByModel[att.model] = {
+            ...cur,
+            requests: cur.requests + 1,
+            failures: cur.failures + 1,
+            lastLatencyMs: att.latencyMs,
+            lastStatus: 'error',
+            lastError: att.error,
+            lastUsedAt: nowIso,
+          };
+        }
+      }
+    }
+
+    const usedExisting = nextByModel[modelUsed] || {
+      model: modelUsed,
+      requests: 0,
+      failures: 0,
+      promptTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      lastStatus: 'active' as const,
+    };
+    const successAttempt = attempts?.find((a) => a.model === modelUsed && a.status === 'success');
+    const wasFallback = Boolean(attempts && attempts.some((a) => a.status === 'failed'));
+
+    // Set other previously-active models back to idle (unless they errored in this turn)
+    for (const key of Object.keys(nextByModel)) {
+      if (key !== modelUsed && nextByModel[key].lastStatus === 'active') {
+        nextByModel[key] = { ...nextByModel[key], lastStatus: 'idle' };
+      }
+    }
+
+    nextByModel[modelUsed] = {
+      ...usedExisting,
+      requests: usedExisting.requests + 1,
+      promptTokens: usedExisting.promptTokens + (usage.promptTokens || 0),
+      outputTokens: usedExisting.outputTokens + (usage.outputTokens || 0),
+      totalTokens: usedExisting.totalTokens + (usage.totalTokens || 0),
+      lastLatencyMs: successAttempt?.latencyMs ?? usedExisting.lastLatencyMs,
+      lastStatus: wasFallback ? 'fallback' : 'active',
+      lastError: undefined,
+      lastUsedAt: nowIso,
+    };
+
+    set({
+      parrotTelemetry: {
+        activeModel: modelUsed,
+        lastTurnUsage: usage,
+        sessionTotals: {
+          promptTokens: prev.sessionTotals.promptTokens + (usage.promptTokens || 0),
+          outputTokens: prev.sessionTotals.outputTokens + (usage.outputTokens || 0),
+          totalTokens: prev.sessionTotals.totalTokens + (usage.totalTokens || 0),
+          thoughtsTokens: (prev.sessionTotals.thoughtsTokens || 0) + (usage.thoughtsTokens || 0),
+          cachedTokens: (prev.sessionTotals.cachedTokens || 0) + (usage.cachedTokens || 0),
+        },
+        byModel: nextByModel,
+      },
+    });
   },
 
   clearActiveParrotChat() {

@@ -255,3 +255,31 @@ export interface ParrotChatState {
   sessions: ParrotChatSession[];
   activeSessionId: string | null;
 }
+
+export interface ParrotTokenUsage {
+  promptTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  thoughtsTokens?: number;
+  cachedTokens?: number;
+}
+
+export interface ParrotModelUsageEntry {
+  model: string;
+  requests: number;
+  failures: number;
+  promptTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  lastLatencyMs?: number;
+  lastStatus: 'idle' | 'active' | 'fallback' | 'error';
+  lastError?: string;
+  lastUsedAt?: string;
+}
+
+export interface ParrotTelemetryState {
+  activeModel: string;
+  lastTurnUsage: ParrotTokenUsage | null;
+  sessionTotals: ParrotTokenUsage;
+  byModel: Record<string, ParrotModelUsageEntry>;
+}

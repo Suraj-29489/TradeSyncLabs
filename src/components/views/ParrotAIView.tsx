@@ -2,8 +2,11 @@
 
 import { motion } from 'framer-motion';
 import {
+  Activity,
   Check,
+  ChevronDown,
   Cloud,
+  Cpu,
   History,
   MessageSquare,
   Mic,
@@ -103,6 +106,14 @@ function formatChatTimestamp(iso: string): string {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
+function formatModelLabel(model: string): string {
+  if (model === 'auto') return 'Auto (Fallback)';
+  if (model.includes('native-audio')) return 'Live Audio 2.5';
+  if (model.includes('flash-lite')) return 'Flash Lite';
+  if (model.includes('flash')) return 'Flash';
+  return model;
+}
+
 const QUICK_PROMPTS = [
   'Check account collisions',
   'Scan my recent trades',
@@ -138,6 +149,10 @@ export function ParrotAIView() {
   const updateParrotChatMessages = useTradeStore((s) => s.updateParrotChatMessages);
   const deleteParrotChat = useTradeStore((s) => s.deleteParrotChat);
   const clearActiveParrotChat = useTradeStore((s) => s.clearActiveParrotChat);
+  const parrotPreferredModel = useTradeStore((s) => s.parrotPreferredModel);
+  const parrotTelemetry = useTradeStore((s) => s.parrotTelemetry);
+  const setParrotPreferredModel = useTradeStore((s) => s.setParrotPreferredModel);
+  const recordParrotUsage = useTradeStore((s) => s.recordParrotUsage);
 
   const defaultLiveMood = useMemo<ParrotMood>(() => {
     if (metrics.totalTrades === 0) return 'idle';
@@ -164,11 +179,24 @@ export function ParrotAIView() {
   const [listening, setListening] = useState(false);
   const [pendingAction, setPendingAction] = useState<ParrotAction | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [liveState, setLiveState] = useState<LiveCallState>('idle');
 
   const endRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const liveClientRef = useRef<ParrotLiveClient | null>(null);
+  const modelMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!modelMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (modelMenuRef.current && !modelMenuRef.current.contains(e.target as Node)) {
+        setModelMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [modelMenuOpen]);
 
   const isOnCall =
     liveState === 'connecting' ||
@@ -368,12 +396,21 @@ export function ParrotAIView() {
               .map((m) => ({ role: m.role, content: m.content })),
             context: buildLiveContext(content),
             annoyanceLevel: nextAnnoyance,
+            preferredModel: parrotPreferredModel,
           }),
         });
 
         const data = await res.json().catch(() => null);
         if (!res.ok || !data?.ok) {
           throw new Error(data?.error || `Server error (${res.status}). Please retry.`);
+        }
+
+        if (data.usage && data.modelUsed) {
+          recordParrotUsage({
+            modelUsed: data.modelUsed,
+            usage: data.usage,
+            attempts: data.attempts,
+          });
         }
 
         const nextMood: ParrotMood = data.mood || defaultLiveMood;
@@ -435,6 +472,8 @@ export function ParrotAIView() {
       defaultLiveMood,
       speak,
       executeSafeAction,
+      parrotPreferredModel,
+      recordParrotUsage,
     ]
   );
 
@@ -524,6 +563,9 @@ ${JSON.stringify(ctx)}`;
       onError: (msg) => {
         showToast(msg, 'error');
       },
+      onUsage: (usage, model) => {
+        recordParrotUsage({ modelUsed: model, usage });
+      },
     });
     liveClientRef.current = client;
 
@@ -538,7 +580,7 @@ ${JSON.stringify(ctx)}`;
       liveClientRef.current = null;
       setLiveState('idle');
     }
-  }, [isOnCall, stopLiveCall, buildLiveContext, metrics.netPnl, defaultLiveMood, showToast]);
+  }, [isOnCall, stopLiveCall, buildLiveContext, metrics.netPnl, defaultLiveMood, showToast, recordParrotUsage]);
 
   const handleResetChat = () => {
     clearActiveParrotChat();
@@ -591,6 +633,171 @@ ${JSON.stringify(ctx)}`;
               )}
             </div>
           </div>
+        </div>
+
+        {/* Middle: Live AI Token Usage & Model Telemetry Bar */}
+        <div
+          ref={modelMenuRef}
+          className="relative flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-1.5"
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                loading || isOnCall
+                  ? 'animate-ping bg-[var(--profit)]'
+                  : parrotTelemetry.sessionTotals.totalTokens > 0
+                    ? 'bg-[var(--profit)]'
+                    : 'bg-[var(--text-dim)]'
+              }`}
+            />
+            <div className="flex flex-col">
+              <div className="flex items-center gap-1.5 font-mono-num text-[11px] font-bold text-[var(--text-main)]">
+                <Activity className="h-3 w-3 text-[var(--profit)]" />
+                <span>
+                  {loading
+                    ? 'Counting…'
+                    : `${parrotTelemetry.sessionTotals.totalTokens.toLocaleString()} tok`}
+                </span>
+              </div>
+              <div className="font-mono-num text-[9px] text-[var(--text-dim)]">
+                {parrotTelemetry.lastTurnUsage
+                  ? `Last: ${parrotTelemetry.lastTurnUsage.promptTokens.toLocaleString()} in · ${parrotTelemetry.lastTurnUsage.outputTokens.toLocaleString()} out`
+                  : 'Live token meter'}
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden h-6 w-16 flex-col justify-center gap-1 sm:flex" title="Prompt vs Output token split">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-input)]">
+              <div
+                className="h-full rounded-full bg-[var(--profit)] transition-all duration-300"
+                style={{
+                  width: `${
+                    parrotTelemetry.sessionTotals.totalTokens > 0
+                      ? Math.min(
+                          100,
+                          Math.max(
+                            6,
+                            Math.round(
+                              (parrotTelemetry.sessionTotals.totalTokens / 100000) * 100
+                            )
+                          )
+                        )
+                      : 0
+                  }%`,
+                }}
+              />
+            </div>
+            <div className="flex justify-between font-mono-num text-[8px] text-[var(--text-dim)]">
+              <span>{parrotTelemetry.sessionTotals.promptTokens.toLocaleString()}p</span>
+              <span>{parrotTelemetry.sessionTotals.outputTokens.toLocaleString()}o</span>
+            </div>
+          </div>
+
+          <div className="h-5 w-px bg-[var(--border-color)]" />
+
+          <button
+            type="button"
+            onClick={() => setModelMenuOpen((prev) => !prev)}
+            title={`Active model: ${isOnCall ? 'gemini-2.5-flash-native-audio-latest' : parrotTelemetry.activeModel}`}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2 py-1 font-mono-num text-[11px] font-semibold text-[var(--text-main)] transition-colors hover:border-[var(--accent-primary)]"
+          >
+            <Cpu className="h-3 w-3 text-[var(--accent-primary)]" />
+            <span>
+              {formatModelLabel(
+                isOnCall ? 'gemini-2.5-flash-native-audio-latest' : parrotTelemetry.activeModel
+              )}
+            </span>
+            <ChevronDown className={`h-3 w-3 text-[var(--text-muted)] transition-transform ${modelMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {modelMenuOpen && (
+            <div className="absolute top-full left-0 z-50 mt-2 w-80 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 shadow-xl">
+              <div className="mb-2 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                <span className="text-[11px] font-bold tracking-wide text-[var(--text-main)] uppercase">
+                  AI Models &amp; Live Usage
+                </span>
+                <span className="font-mono-num text-[10px] text-[var(--profit)]">
+                  {parrotTelemetry.sessionTotals.totalTokens.toLocaleString()} total tok
+                </span>
+              </div>
+
+              <div className="mb-2.5">
+                <div className="mb-1 text-[10px] font-semibold text-[var(--text-muted)]">
+                  Preferred Routing
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {(['auto', 'gemini-flash-lite-latest', 'gemini-flash-latest'] as const).map(
+                    (opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setParrotPreferredModel(opt)}
+                        className={`cursor-pointer rounded-md border px-2 py-1 font-mono-num text-[10px] font-semibold transition-colors ${
+                          parrotPreferredModel === opt
+                            ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
+                            : 'border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                        }`}
+                      >
+                        {opt === 'auto' ? 'Auto' : formatModelLabel(opt)}
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                {Object.values(parrotTelemetry.byModel).map((entry) => (
+                  <div
+                    key={entry.model}
+                    className={`rounded-lg border px-2.5 py-2 ${
+                      entry.lastStatus === 'active' || entry.lastStatus === 'fallback'
+                        ? 'border-[var(--profit-border)] bg-[var(--profit-bg)]/40'
+                        : entry.lastStatus === 'error'
+                          ? 'border-[var(--loss-border)] bg-[var(--loss-bg)]/40'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-input)]/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-mono-num text-[10px] font-bold text-[var(--text-main)]">
+                        {entry.model}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 font-mono-num text-[9px] font-bold uppercase ${
+                          entry.lastStatus === 'active'
+                            ? 'bg-[var(--profit-bg)] text-[var(--profit)]'
+                            : entry.lastStatus === 'fallback'
+                              ? 'bg-amber-500/15 text-amber-400'
+                              : entry.lastStatus === 'error'
+                                ? 'bg-[var(--loss-bg)] text-[var(--loss)]'
+                                : 'bg-[var(--bg-card)] text-[var(--text-dim)]'
+                        }`}
+                      >
+                        {entry.lastStatus}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between font-mono-num text-[10px] text-[var(--text-muted)]">
+                      <span>
+                        {entry.requests} req{entry.failures > 0 ? ` (${entry.failures} err)` : ''}
+                        {entry.lastLatencyMs ? ` · ${entry.lastLatencyMs}ms` : ''}
+                      </span>
+                      <span className="font-semibold text-[var(--text-main)]">
+                        {entry.totalTokens.toLocaleString()} tok
+                      </span>
+                    </div>
+                    <div className="mt-0.5 font-mono-num text-[9px] text-[var(--text-dim)]">
+                      In: {entry.promptTokens.toLocaleString()} · Out: {entry.outputTokens.toLocaleString()}
+                    </div>
+                    {entry.lastError && (
+                      <div className="mt-1 truncate text-[9px] text-[var(--loss)]">
+                        {entry.lastError}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2">

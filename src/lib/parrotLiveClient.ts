@@ -5,6 +5,7 @@ export type LiveCallState = 'idle' | 'connecting' | 'connected' | 'listening' | 
 export interface LiveCallCallbacks {
   onStateChange: (state: LiveCallState) => void;
   onError: (message: string) => void;
+  onUsage?: (usage: { promptTokens: number; outputTokens: number; totalTokens: number }, model: string) => void;
 }
 
 function float32ToPcm16Base64(input: Float32Array, inputSampleRate: number, targetRate = 16000): string {
@@ -66,6 +67,7 @@ export class ParrotLiveClient {
   private micResumeAt = 0;
   private closed = false;
   private callbacks: LiveCallCallbacks;
+  private activeModel = 'models/gemini-2.5-flash-native-audio-latest';
 
   constructor(callbacks: LiveCallCallbacks) {
     this.callbacks = callbacks;
@@ -84,6 +86,7 @@ export class ParrotLiveClient {
 
     const token: string = tokenData.token;
     const model: string = tokenData.model || 'models/gemini-2.5-flash-native-audio-latest';
+    this.activeModel = model;
 
     // 2. Request microphone access immediately (so permission errors fail fast)
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -222,6 +225,18 @@ export class ParrotLiveClient {
       if (!text) return;
 
       const msg = JSON.parse(text);
+      const um = msg?.usageMetadata || msg?.serverContent?.usageMetadata;
+      if (um && this.callbacks.onUsage) {
+        const promptTokens = Number(um.promptTokenCount) || 0;
+        const outputTokens = Number(um.responseTokenCount ?? um.candidatesTokenCount) || 0;
+        const totalTokens = Number(um.totalTokenCount) || promptTokens + outputTokens;
+        if (totalTokens > 0 || promptTokens > 0 || outputTokens > 0) {
+          this.callbacks.onUsage(
+            { promptTokens, outputTokens, totalTokens },
+            this.activeModel.replace(/^models\//, '')
+          );
+        }
+      }
       const serverContent = msg?.serverContent;
       if (!serverContent) return;
 
