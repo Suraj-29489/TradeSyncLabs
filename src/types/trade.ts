@@ -2,7 +2,7 @@ export type ThemeId = 'classic' | 'midnight' | 'light' | 'teddy';
 
 export type CurrencyCode = 'USD' | 'INR';
 
-export type ViewName = 'dashboard' | 'analytics' | 'tradelog' | 'reports' | 'settings';
+export type ViewName = 'dashboard' | 'analytics' | 'tradelog' | 'reports' | 'parrot' | 'settings';
 
 export type EquityChartMode = 'cumulative' | 'daily' | 'weekly' | 'monthly';
 

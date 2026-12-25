@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { BarChart3, FileText, LayoutDashboard, ListOrdered, Search, Settings, Upload } from 'lucide-react';
+import { BarChart3, FileText, LayoutDashboard, ListOrdered, Search, Settings, Sparkles, Upload } from 'lucide-react';
 import { formatCurrency, formatDateShort } from '@/lib/utils';
 import { useTradeStore } from '@/store/useTradeStore';
 import type { ViewName } from '@/types/trade';
@@ -12,6 +12,7 @@ const NAV_COMMANDS: Array<{ id: ViewName; label: string; hint: string; icon: typ
   { id: 'analytics', label: 'Go to Analytics Workstation', hint: 'Hold time, lot sizing & pair win rates', icon: BarChart3 },
   { id: 'tradelog', label: 'Go to Trade Log', hint: 'Search & filter all executions', icon: ListOrdered },
   { id: 'reports', label: 'Go to Trading Report', hint: 'Monthly statement & PDF print', icon: FileText },
+  { id: 'parrot', label: 'Go to Parrot AI', hint: 'Scan trades, detect collisions & ask questions', icon: Sparkles },
   { id: 'settings', label: 'Go to Settings', hint: 'Themes, Google Drive & backups', icon: Settings },
 ];
 

@@ -15,6 +15,7 @@ import {
   Menu,
   Search,
   Settings,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -22,9 +23,9 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarJournalDrawer } from '@/components/CalendarJournalDrawer';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ImportModal } from '@/components/ImportModal';
-import { ParrotCompanion } from '@/components/ParrotCompanion';
 import { AnalyticsView } from '@/components/views/AnalyticsView';
 import { DashboardView } from '@/components/views/DashboardView';
+import { ParrotAIView } from '@/components/views/ParrotAIView';
 import { ReportsView } from '@/components/views/ReportsView';
 import { SettingsView } from '@/components/views/SettingsView';
 import { TradeLogView } from '@/components/views/TradeLogView';
@@ -36,6 +37,7 @@ const NAV_ITEMS: Array<{ id: ViewName; label: string; icon: typeof LayoutDashboa
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'tradelog', label: 'Trade Log', icon: ListOrdered },
   { id: 'reports', label: 'Reports', icon: FileText },
+  { id: 'parrot', label: 'Parrot AI', icon: Sparkles },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -44,6 +46,7 @@ const VIEW_TITLES: Record<ViewName, string> = {
   analytics: 'Analytics Workstation',
   tradelog: 'Trade Log',
   reports: 'Trading Journal Report',
+  parrot: 'Parrot AI',
   settings: 'Terminal Settings',
 };
 
@@ -482,6 +485,7 @@ export function AppShell() {
               {activeView === 'analytics' && <AnalyticsView />}
               {activeView === 'tradelog' && <TradeLogView />}
               {activeView === 'reports' && <ReportsView />}
+              {activeView === 'parrot' && <ParrotAIView />}
               {activeView === 'settings' && <SettingsView />}
             </motion.div>
           </AnimatePresence>
@@ -489,8 +493,8 @@ export function AppShell() {
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-4 border-t border-[var(--border-color)] bg-[var(--bg-sidebar)] md:hidden">
-        {NAV_ITEMS.slice(0, 4).map((item) => {
+      <nav className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-5 border-t border-[var(--border-color)] bg-[var(--bg-sidebar)] md:hidden">
+        {NAV_ITEMS.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const active = activeView === item.id;
           return (
@@ -513,7 +517,6 @@ export function AppShell() {
       <CalendarJournalDrawer />
       <CommandPalette />
       <ImportModal />
-      <ParrotCompanion />
 
       {/* Full-Screen Drag & Drop CSV Overlay */}
       <AnimatePresence>
