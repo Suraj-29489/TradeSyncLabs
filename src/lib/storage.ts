@@ -1,5 +1,15 @@
 import { isRealTrade } from '@/lib/analytics';
-import type { AuthUser, CurrencyCode, DayJournalEntry, ThemeId, Trade, TradingAccount } from '@/types/trade';
+import type {
+  AuthUser,
+  CurrencyCode,
+  DayJournalEntry,
+  ParrotChatMessage,
+  ParrotChatSession,
+  ParrotChatState,
+  ThemeId,
+  Trade,
+  TradingAccount,
+} from '@/types/trade';
 
 const KEYS = {
   TRADES: 'tradefourge_trades',
@@ -12,6 +22,7 @@ const KEYS = {
   CURRENCY: 'tradefourge_currency',
   STARTING_CAPITAL: 'tradefourge_starting_capital',
   DAY_JOURNALS: 'tradesync_day_journals',
+  PARROT_CHATS: 'tradesync_parrot_chats',
   DELETED_UIDS: 'tradefourge_deleted_uids',
   LAST_ACCOUNT_ID: 'tradesync_last_account_id',
   LAST_ACCOUNT_IDS: 'tradesync_last_account_ids',
@@ -392,5 +403,125 @@ export function saveCachedDriveFolderIds(folderIds: Record<string, string> | nul
   if (typeof window === 'undefined' || !folderIds) return;
   try {
     localStorage.setItem(getScopedKey(KEYS.DRIVE_FOLDER_IDS, userSub), JSON.stringify(folderIds));
+  } catch {}
+}
+
+const MAX_PARROT_SESSIONS = 50;
+const MAX_PARROT_MESSAGES_PER_SESSION = 200;
+
+function sanitizeParrotMessage(raw: unknown): ParrotChatMessage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Partial<ParrotChatMessage>;
+  if (!obj.id || (obj.role !== 'user' && obj.role !== 'assistant') || typeof obj.content !== 'string') {
+    return null;
+  }
+  return {
+    id: String(obj.id),
+    role: obj.role,
+    content: obj.content,
+    ...(obj.mood ? { mood: obj.mood } : {}),
+    ...(Array.isArray(obj.actions) && obj.actions.length > 0 ? { actions: obj.actions } : {}),
+    ...(obj.isError ? { isError: true } : {}),
+    ...(obj.retryPrompt ? { retryPrompt: String(obj.retryPrompt) } : {}),
+    ...(obj.createdAt ? { createdAt: String(obj.createdAt) } : {}),
+  };
+}
+
+export function normalizeParrotChatState(raw: unknown): ParrotChatState {
+  if (!raw || typeof raw !== 'object') {
+    return { sessions: [], activeSessionId: null };
+  }
+  const obj = raw as Partial<ParrotChatState>;
+  const rawSessions = Array.isArray(obj.sessions) ? obj.sessions : [];
+  const seen = new Set<string>();
+  const sessions: ParrotChatSession[] = [];
+
+  for (const item of rawSessions) {
+    if (!item || typeof item !== 'object') continue;
+    const s = item as Partial<ParrotChatSession>;
+    const id = String(s.id || '').trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+
+    const messages = Array.isArray(s.messages)
+      ? s.messages
+          .map(sanitizeParrotMessage)
+          .filter((m): m is ParrotChatMessage => m !== null)
+          .slice(-MAX_PARROT_MESSAGES_PER_SESSION)
+      : [];
+
+    const nowIso = new Date().toISOString();
+    sessions.push({
+      id,
+      title: String(s.title || 'New Chat').trim() || 'New Chat',
+      createdAt: typeof s.createdAt === 'string' && s.createdAt ? s.createdAt : nowIso,
+      updatedAt: typeof s.updatedAt === 'string' && s.updatedAt ? s.updatedAt : nowIso,
+      annoyance: typeof s.annoyance === 'number' && Number.isFinite(s.annoyance) ? s.annoyance : 0,
+      messages,
+    });
+  }
+
+  sessions.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const capped = sessions.slice(0, MAX_PARROT_SESSIONS);
+  const activeId =
+    typeof obj.activeSessionId === 'string' && capped.some((s) => s.id === obj.activeSessionId)
+      ? obj.activeSessionId
+      : capped[0]?.id ?? null;
+
+  return { sessions: capped, activeSessionId: activeId };
+}
+
+export function mergeParrotChatStates(local: ParrotChatState, remote: ParrotChatState): ParrotChatState {
+  const map = new Map<string, ParrotChatSession>();
+  for (const s of remote.sessions) {
+    map.set(s.id, s);
+  }
+  for (const s of local.sessions) {
+    const existing = map.get(s.id);
+    if (!existing) {
+      map.set(s.id, s);
+    } else {
+      const localTs = Date.parse(s.updatedAt) || 0;
+      const remoteTs = Date.parse(existing.updatedAt) || 0;
+      if (localTs > remoteTs || (localTs === remoteTs && s.messages.length >= existing.messages.length)) {
+        map.set(s.id, s);
+      }
+    }
+  }
+  const mergedSessions = Array.from(map.values())
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .slice(0, MAX_PARROT_SESSIONS);
+
+  const preferredActive =
+    (local.activeSessionId && mergedSessions.some((s) => s.id === local.activeSessionId)
+      ? local.activeSessionId
+      : null) ||
+    (remote.activeSessionId && mergedSessions.some((s) => s.id === remote.activeSessionId)
+      ? remote.activeSessionId
+      : null) ||
+    mergedSessions[0]?.id ||
+    null;
+
+  return { sessions: mergedSessions, activeSessionId: preferredActive };
+}
+
+export function loadParrotChats(userSub?: string | null): ParrotChatState {
+  if (typeof window === 'undefined') return { sessions: [], activeSessionId: null };
+  try {
+    const raw =
+      localStorage.getItem(getScopedKey(KEYS.PARROT_CHATS, userSub)) ||
+      localStorage.getItem(KEYS.PARROT_CHATS);
+    if (!raw) return { sessions: [], activeSessionId: null };
+    return normalizeParrotChatState(JSON.parse(raw));
+  } catch {
+    return { sessions: [], activeSessionId: null };
+  }
+}
+
+export function saveParrotChats(state: ParrotChatState, userSub?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const normalized = normalizeParrotChatState(state);
+    localStorage.setItem(getScopedKey(KEYS.PARROT_CHATS, userSub), JSON.stringify(normalized));
   } catch {}
 }

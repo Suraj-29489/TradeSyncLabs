@@ -206,3 +206,52 @@ export interface BackupEntry {
   createdTime?: string;
   size?: string;
 }
+
+export type ParrotMood =
+  | 'idle'
+  | 'happy'
+  | 'thinking'
+  | 'roasting'
+  | 'angry'
+  | 'bully'
+  | 'hyped'
+  | 'side-eye'
+  | 'sleeping';
+
+export interface ParrotAction {
+  type: 'navigate' | 'setAccount' | 'setDateRange' | 'openJournal' | 'updateTradeNote';
+  view?: ViewName;
+  account?: AccountFilter;
+  range?: 'all' | 'last30';
+  dateKey?: string;
+  tradeId?: string;
+  symbol?: string;
+  note?: string;
+  tags?: string[];
+  label?: string;
+}
+
+export interface ParrotChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  mood?: ParrotMood;
+  actions?: ParrotAction[];
+  isError?: boolean;
+  retryPrompt?: string;
+  createdAt?: string;
+}
+
+export interface ParrotChatSession {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  annoyance?: number;
+  messages: ParrotChatMessage[];
+}
+
+export interface ParrotChatState {
+  sessions: ParrotChatSession[];
+  activeSessionId: string | null;
+}

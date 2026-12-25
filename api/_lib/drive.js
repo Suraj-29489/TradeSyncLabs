@@ -36,7 +36,8 @@ const DATA_FILENAMES = {
   account_settings: 'account_settings.json',
   app_settings: 'app_settings.json',
   journal: 'journal.json',
-  settings: 'settings.json'
+  settings: 'settings.json',
+  parrot_chats: 'parrot_chats.json'
 };
 
 const DEFAULT_RULES_CANONICAL = JSON.stringify([
@@ -848,7 +849,8 @@ async function listUserDataFiles(ctx, userDataFolderId) {
     account_settings: null,
     app_settings: null,
     journal: null,
-    settings: null
+    settings: null,
+    parrot_chats: null
   };
 
   const domainByFilename = {
@@ -858,7 +860,8 @@ async function listUserDataFiles(ctx, userDataFolderId) {
     [DATA_FILENAMES.account_settings]: 'account_settings',
     [DATA_FILENAMES.app_settings]: 'app_settings',
     [DATA_FILENAMES.journal]: 'journal',
-    [DATA_FILENAMES.settings]: 'settings'
+    [DATA_FILENAMES.settings]: 'settings',
+    [DATA_FILENAMES.parrot_chats]: 'parrot_chats'
   };
 
   for (const file of files) {

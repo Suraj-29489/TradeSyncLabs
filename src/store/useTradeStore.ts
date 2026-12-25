@@ -11,12 +11,15 @@ import {
   loadDayJournals,
   loadDeletedAccountIds,
   loadLastAccountId,
+  loadParrotChats,
   loadSelectedAccountIds,
   loadStartingCapital,
   loadThemePreference,
   loadTradesFromStorage,
+  mergeParrotChatStates,
   mergeTradesDeduplicated,
   normalizeAccounts,
+  normalizeParrotChatState,
   saveAccountsToStorage,
   saveCachedDriveFolderIds,
   saveCachedUser,
@@ -24,6 +27,7 @@ import {
   saveDayJournals,
   saveDeletedAccountIds,
   saveLastAccountId,
+  saveParrotChats,
   saveSelectedAccountIds,
   saveStartingCapital,
   saveThemePreference,
@@ -37,6 +41,8 @@ import type {
   CurrencyCode,
   DateRangeFilter,
   DayJournalEntry,
+  ParrotChatMessage,
+  ParrotChatSession,
   ThemeId,
   Trade,
   TradeMetrics,
@@ -80,6 +86,8 @@ interface TradeStoreState {
   filteredTrades: Trade[];
   metrics: TradeMetrics;
   dayJournals: Record<string, DayJournalEntry>;
+  parrotChats: ParrotChatSession[];
+  activeParrotChatId: string | null;
 
   // Cloud Sync
   cloudStatus: CloudStatus;
@@ -131,6 +139,16 @@ interface TradeStoreState {
   deleteTrade: (id: string) => Promise<void>;
   clearAllTrades: () => Promise<void>;
   saveDayJournal: (entry: DayJournalEntry) => void;
+
+  createParrotChat: (initialMessages?: ParrotChatMessage[]) => string;
+  selectParrotChat: (sessionId: string) => void;
+  updateParrotChatMessages: (
+    sessionId: string,
+    messages: ParrotChatMessage[],
+    opts?: { title?: string; annoyance?: number; syncDrive?: boolean }
+  ) => void;
+  deleteParrotChat: (sessionId: string) => void;
+  clearActiveParrotChat: () => void;
 
   syncWithDrive: () => Promise<void>;
   pushSnapshotToDrive: (opts?: { allowEmptyOverwrite?: boolean }) => Promise<void>;
@@ -199,6 +217,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
   filteredTrades: [],
   metrics: emptyMetrics,
   dayJournals: {},
+  parrotChats: [],
+  activeParrotChatId: null,
 
   cloudStatus: { isCloudActive: false, status: 'local' },
   backups: [],
@@ -236,6 +256,7 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
       const accounts = loadAccountsFromStorage(cachedUser.sub).filter((a) => !deletedSet.has(a.id));
       const currency = loadCurrencyPreference(cachedUser.sub);
       const dayJournals = loadDayJournals(cachedUser.sub);
+      const parrotState = loadParrotChats(cachedUser.sub);
       const savedIds = loadSelectedAccountIds(cachedUser.sub).filter((id) =>
         accounts.some((a) => a.id === id)
       );
@@ -264,6 +285,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         currency,
         startingCapital,
         dayJournals,
+        parrotChats: parrotState.sessions,
+        activeParrotChatId: parrotState.activeSessionId,
         cloudStatus: { isCloudActive: true, status: 'syncing' },
       });
     } else {
@@ -289,6 +312,7 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
           const accounts = loadAccountsFromStorage(user.sub).filter((a) => !deletedSet.has(a.id));
           const currency = loadCurrencyPreference(user.sub);
           const dayJournals = loadDayJournals(user.sub);
+          const parrotState = loadParrotChats(user.sub);
           const savedIds = loadSelectedAccountIds(user.sub).filter((id) =>
             accounts.some((a) => a.id === id)
           );
@@ -317,6 +341,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
             currency,
             startingCapital,
             dayJournals,
+            parrotChats: parrotState.sessions,
+            activeParrotChatId: parrotState.activeSessionId,
             cloudStatus: { isCloudActive: true, status: 'syncing' },
           });
         }
@@ -356,6 +382,10 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         currency: loadCurrencyPreference(null),
         startingCapital: loadStartingCapital(null),
         dayJournals: loadDayJournals(null),
+        ...(() => {
+          const ps = loadParrotChats(null);
+          return { parrotChats: ps.sessions, activeParrotChatId: ps.activeSessionId };
+        })(),
       });
     } catch {
       set({
@@ -709,6 +739,103 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     get().showToast(`Saved reflection for ${entry.dateKey}`, 'success');
   },
 
+  createParrotChat(initialMessages = []) {
+    const nowIso = new Date().toISOString();
+    const id = `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const firstUserMsg = initialMessages.find((m) => m.role === 'user' && !m.isError);
+    const title = firstUserMsg
+      ? firstUserMsg.content.trim().slice(0, 44) + (firstUserMsg.content.trim().length > 44 ? '…' : '')
+      : 'New Chat';
+    const session: ParrotChatSession = {
+      id,
+      title,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      annoyance: 0,
+      messages: initialMessages,
+    };
+    const nextSessions = [session, ...get().parrotChats].slice(0, 50);
+    saveParrotChats({ sessions: nextSessions, activeSessionId: id }, get().user?.sub);
+    set({ parrotChats: nextSessions, activeParrotChatId: id });
+    return id;
+  },
+
+  selectParrotChat(sessionId) {
+    const exists = get().parrotChats.some((s) => s.id === sessionId);
+    if (!exists) return;
+    saveParrotChats({ sessions: get().parrotChats, activeSessionId: sessionId }, get().user?.sub);
+    set({ activeParrotChatId: sessionId });
+  },
+
+  updateParrotChatMessages(sessionId, messages, opts) {
+    const nowIso = new Date().toISOString();
+    const existing = get().parrotChats;
+    const found = existing.find((s) => s.id === sessionId);
+    const firstUserMsg = messages.find((m) => m.role === 'user' && !m.isError);
+    const autoTitle = firstUserMsg
+      ? firstUserMsg.content.trim().slice(0, 44) + (firstUserMsg.content.trim().length > 44 ? '…' : '')
+      : 'New Chat';
+
+    let nextSessions: ParrotChatSession[];
+    if (found) {
+      const resolvedTitle =
+        opts?.title ??
+        (found.title === 'New Chat' && firstUserMsg ? autoTitle : found.title);
+      const updated: ParrotChatSession = {
+        ...found,
+        title: resolvedTitle,
+        updatedAt: nowIso,
+        annoyance: opts?.annoyance !== undefined ? opts.annoyance : found.annoyance,
+        messages,
+      };
+      nextSessions = [updated, ...existing.filter((s) => s.id !== sessionId)];
+    } else {
+      const created: ParrotChatSession = {
+        id: sessionId,
+        title: opts?.title || autoTitle,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        annoyance: opts?.annoyance ?? 0,
+        messages,
+      };
+      nextSessions = [created, ...existing].slice(0, 50);
+    }
+
+    saveParrotChats({ sessions: nextSessions, activeSessionId: sessionId }, get().user?.sub);
+    set({ parrotChats: nextSessions, activeParrotChatId: sessionId });
+
+    if (opts?.syncDrive && get().isAuthenticated) {
+      void get().pushSnapshotToDrive();
+    }
+  },
+
+  deleteParrotChat(sessionId) {
+    const remaining = get().parrotChats.filter((s) => s.id !== sessionId);
+    const nextActive =
+      get().activeParrotChatId === sessionId
+        ? remaining[0]?.id ?? null
+        : get().activeParrotChatId;
+    saveParrotChats({ sessions: remaining, activeSessionId: nextActive }, get().user?.sub);
+    set({ parrotChats: remaining, activeParrotChatId: nextActive });
+    if (get().isAuthenticated) {
+      void get().pushSnapshotToDrive();
+    }
+  },
+
+  clearActiveParrotChat() {
+    const activeId = get().activeParrotChatId;
+    if (!activeId) return;
+    const nowIso = new Date().toISOString();
+    const nextSessions = get().parrotChats.map((s) =>
+      s.id === activeId ? { ...s, title: 'New Chat', updatedAt: nowIso, annoyance: 0, messages: [] } : s
+    );
+    saveParrotChats({ sessions: nextSessions, activeSessionId: activeId }, get().user?.sub);
+    set({ parrotChats: nextSessions });
+    if (get().isAuthenticated) {
+      void get().pushSnapshotToDrive();
+    }
+  },
+
   async syncWithDrive() {
     if (!get().isAuthenticated) return;
     set({ cloudStatus: { ...get().cloudStatus, isCloudActive: true, status: 'syncing' } });
@@ -823,6 +950,14 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
 
       const { filteredTrades, metrics } = recompute(merged, nextIds, get().dateRange);
 
+      const localParrotState = {
+        sessions: get().parrotChats,
+        activeSessionId: get().activeParrotChatId,
+      };
+      const remoteParrotState = normalizeParrotChatState(data.parrotChatsJson);
+      const mergedParrotState = mergeParrotChatStates(localParrotState, remoteParrotState);
+      saveParrotChats(mergedParrotState, get().user?.sub);
+
       set({
         accounts: mergedAccounts,
         deletedAccountIds: mergedDeletedIds,
@@ -833,6 +968,8 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         trades: merged,
         filteredTrades,
         metrics,
+        parrotChats: mergedParrotState.sessions,
+        activeParrotChatId: mergedParrotState.activeSessionId,
         cloudStatus: {
           isCloudActive: true,
           status: 'synced',
@@ -840,10 +977,17 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         },
       });
 
-      // Push back if local had extra trades/accounts (e.g. demo inr) or if we just migrated to TradeSync Labs
+      // Push back if local had extra trades/accounts/parrot chats or if we just migrated to TradeSync Labs
+      const localHadExtraChats =
+        mergedParrotState.sessions.length > remoteParrotState.sessions.length ||
+        mergedParrotState.sessions.some((ls) => {
+          const rs = remoteParrotState.sessions.find((r) => r.id === ls.id);
+          return !rs || Date.parse(ls.updatedAt) > Date.parse(rs.updatedAt);
+        });
       const needsPushBack =
         merged.length > remoteTrades.length ||
         mergedAccounts.length > remoteAccounts.length ||
+        localHadExtraChats ||
         Boolean(data.migratedToTradeSyncLabs);
       if (needsPushBack) {
         void get().pushSnapshotToDrive();
@@ -885,6 +1029,10 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
             trades: get().trades,
             accounts: get().accounts,
             journal: get().dayJournals,
+            parrotChats: {
+              sessions: get().parrotChats,
+              activeSessionId: get().activeParrotChatId,
+            },
             settings: {
               currency: get().currency,
               startingCapital: get().startingCapital,
@@ -980,6 +1128,10 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
             trades: get().trades,
             accounts: get().accounts,
             journal: get().dayJournals,
+            parrotChats: {
+              sessions: get().parrotChats,
+              activeSessionId: get().activeParrotChatId,
+            },
             settings: {
               currency: get().currency,
               startingCapital: get().startingCapital,

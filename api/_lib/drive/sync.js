@@ -210,17 +210,20 @@ async function _handleGet(req, res) {
   let accountsJson = null;
   let accountSettingsJson = null;
   let appSettingsJson = null;
+  let parrotChatsJson = null;
   if (remoteDb.folderIds && remoteDb.folderIds.userData) {
     try {
       const filesMap = await listUserDataFiles(driveCtx, remoteDb.folderIds.userData);
-      const [accRes, accSetRes, appSetRes] = await Promise.all([
+      const [accRes, accSetRes, appSetRes, parrotRes] = await Promise.all([
         filesMap.accounts ? readJsonFile(driveCtx, filesMap.accounts.id).catch(() => null) : Promise.resolve(null),
         filesMap.account_settings ? readJsonFile(driveCtx, filesMap.account_settings.id).catch(() => null) : Promise.resolve(null),
-        filesMap.app_settings ? readJsonFile(driveCtx, filesMap.app_settings.id).catch(() => null) : Promise.resolve(null)
+        filesMap.app_settings ? readJsonFile(driveCtx, filesMap.app_settings.id).catch(() => null) : Promise.resolve(null),
+        filesMap.parrot_chats ? readJsonFile(driveCtx, filesMap.parrot_chats.id).catch(() => null) : Promise.resolve(null)
       ]);
       accountsJson = accRes;
       accountSettingsJson = accSetRes;
       appSettingsJson = appSetRes;
+      parrotChatsJson = parrotRes;
     } catch {}
   }
 
@@ -244,6 +247,7 @@ async function _handleGet(req, res) {
     accountsJson,
     accountSettingsJson,
     appSettingsJson,
+    parrotChatsJson,
     user: session.user
   });
 }
@@ -483,6 +487,22 @@ async function _handlePost(req, res) {
         data: appSettingsPayload
       })
     );
+    if (snapshot.parrotChats && typeof snapshot.parrotChats === 'object') {
+      uploads.push(
+        writeDomainFile(driveCtx, {
+          domainName: 'parrot_chats',
+          userDataFolderId: folderIds.userData,
+          fileId: existingDomainFiles.parrot_chats ? existingDomainFiles.parrot_chats.id : null,
+          data: {
+            schemaVersion: 2,
+            userEmail: session.user.email || '',
+            updatedAt: nowIso,
+            sessions: Array.isArray(snapshot.parrotChats.sessions) ? snapshot.parrotChats.sessions : [],
+            activeSessionId: snapshot.parrotChats.activeSessionId || null
+          }
+        })
+      );
+    }
   }
 
   if (uploads.length > 0) {

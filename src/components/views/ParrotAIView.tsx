@@ -3,16 +3,21 @@
 import { motion } from 'framer-motion';
 import {
   Check,
+  Cloud,
+  History,
+  MessageSquare,
   Mic,
   MicOff,
   Phone,
   PhoneOff,
+  Plus,
   RotateCcw,
   Send,
   Sparkles,
   Trash2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ParrotMascot, type ParrotMood } from '@/components/ParrotMascot';
@@ -21,30 +26,10 @@ import { angrySquawk, chirp, happyChirp } from '@/lib/parrotSound';
 import { buildParrotScanContext, scanAccountCollisions } from '@/lib/parrotTradeScanner';
 import { formatCurrency } from '@/lib/utils';
 import { useTradeStore } from '@/store/useTradeStore';
-import type { AccountFilter, ViewName } from '@/types/trade';
-
-interface ParrotAction {
-  type: 'navigate' | 'setAccount' | 'setDateRange' | 'openJournal' | 'updateTradeNote';
-  view?: ViewName;
-  account?: AccountFilter;
-  range?: 'all' | 'last30';
-  dateKey?: string;
-  tradeId?: string;
-  symbol?: string;
-  note?: string;
-  tags?: string[];
-  label?: string;
-}
-
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  mood?: ParrotMood;
-  actions?: ParrotAction[];
-  isError?: boolean;
-  retryPrompt?: string;
-}
+import type {
+  ParrotAction,
+  ParrotChatMessage as ChatMessage,
+} from '@/types/trade';
 
 interface SpeechRecognitionInstance {
   lang: string;
@@ -107,6 +92,17 @@ function renderFormattedText(text: string) {
   });
 }
 
+function formatChatTimestamp(iso: string): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
 const QUICK_PROMPTS = [
   'Check account collisions',
   'Scan my recent trades',
@@ -133,6 +129,15 @@ export function ParrotAIView() {
   const setSelectedJournalDate = useTradeStore((s) => s.setSelectedJournalDate);
   const updateTradeNote = useTradeStore((s) => s.updateTradeNote);
   const showToast = useTradeStore((s) => s.showToast);
+  const isAuthenticated = useTradeStore((s) => s.isAuthenticated);
+  const cloudStatus = useTradeStore((s) => s.cloudStatus);
+  const parrotChats = useTradeStore((s) => s.parrotChats);
+  const activeParrotChatId = useTradeStore((s) => s.activeParrotChatId);
+  const createParrotChat = useTradeStore((s) => s.createParrotChat);
+  const selectParrotChat = useTradeStore((s) => s.selectParrotChat);
+  const updateParrotChatMessages = useTradeStore((s) => s.updateParrotChatMessages);
+  const deleteParrotChat = useTradeStore((s) => s.deleteParrotChat);
+  const clearActiveParrotChat = useTradeStore((s) => s.clearActiveParrotChat);
 
   const defaultLiveMood = useMemo<ParrotMood>(() => {
     if (metrics.totalTrades === 0) return 'idle';
@@ -145,14 +150,20 @@ export function ParrotAIView() {
     [trades, accounts]
   );
 
+  const activeSession = useMemo(
+    () => parrotChats.find((s) => s.id === activeParrotChatId) ?? parrotChats[0] ?? null,
+    [parrotChats, activeParrotChatId]
+  );
+  const messages = useMemo(() => activeSession?.messages ?? [], [activeSession]);
+  const annoyance = activeSession?.annoyance ?? 0;
+
   const [mood, setMood] = useState<ParrotMood>(defaultLiveMood);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [listening, setListening] = useState(false);
-  const [annoyance, setAnnoyance] = useState(0);
   const [pendingAction, setPendingAction] = useState<ParrotAction | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [liveState, setLiveState] = useState<LiveCallState>('idle');
 
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -165,23 +176,32 @@ export function ParrotAIView() {
     liveState === 'listening' ||
     liveState === 'speaking';
 
-  // Seed opening greeting once
-  useEffect(() => {
-    if (messages.length > 0) return;
+  const buildWelcomeMessage = useCallback((): ChatMessage => {
     const intro =
       metrics.totalTrades === 0
         ? "Hi! I'm **Parrot AI**. Import a CSV or sync Google Drive so I can scan your trades, check account overlaps, and answer any question about your performance."
         : `Hi! I'm **Parrot AI** — currently scanning **${trades.length.toLocaleString()} stored trades** across **${accounts.length} accounts** (active view: **${metrics.totalTrades.toLocaleString()} trades**, Net P&L **${formatCurrency(metrics.netPnl, currency)}**, Win Rate **${metrics.winRate.toFixed(1)}%**). Ask me anything in English, Hindi, or Hinglish — from checking account collisions to inspecting specific dates, symbols, or tickets.`;
-    setMessages([
-      {
-        id: 'welcome',
-        role: 'assistant',
-        content: intro,
-        mood: defaultLiveMood,
-      },
-    ]);
-    setMood(defaultLiveMood);
-  }, [messages.length, metrics, trades.length, accounts.length, currency, defaultLiveMood]);
+    return {
+      id: 'welcome',
+      role: 'assistant',
+      content: intro,
+      mood: defaultLiveMood,
+      createdAt: new Date().toISOString(),
+    };
+  }, [metrics, trades.length, accounts.length, currency, defaultLiveMood]);
+
+  // Seed opening greeting once for an empty active session without wiping saved history
+  useEffect(() => {
+    if (!activeSession) {
+      createParrotChat([buildWelcomeMessage()]);
+      setMood(defaultLiveMood);
+      return;
+    }
+    if (activeSession.messages.length === 0) {
+      updateParrotChatMessages(activeSession.id, [buildWelcomeMessage()], { syncDrive: false });
+      setMood(defaultLiveMood);
+    }
+  }, [activeSession, buildWelcomeMessage, createParrotChat, defaultLiveMood, updateParrotChatMessages]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -316,15 +336,19 @@ export function ParrotAIView() {
       const lower = content.toLowerCase();
       const annoyedSignal = /\b(shut up|stupid|dumb|idiot|useless|bakwas)\b/.test(lower);
       const nextAnnoyance = annoyedSignal ? Math.min(5, annoyance + 1) : Math.max(0, annoyance - 1);
-      setAnnoyance(nextAnnoyance);
 
+      const sessionId = activeSession?.id || createParrotChat([buildWelcomeMessage()]);
       const userMsg: ChatMessage = {
         id: `u_${Date.now()}`,
         role: 'user',
         content,
+        createdAt: new Date().toISOString(),
       };
       const nextHistory = [...messages, userMsg];
-      setMessages(nextHistory);
+      updateParrotChatMessages(sessionId, nextHistory, {
+        annoyance: nextAnnoyance,
+        syncDrive: false,
+      });
       if (!textOverride) setInput('');
       setLoading(true);
       setMood('thinking');
@@ -360,8 +384,12 @@ export function ParrotAIView() {
           content: data.reply,
           mood: nextMood,
           actions,
+          createdAt: new Date().toISOString(),
         };
-        setMessages((prev) => [...prev, botMsg]);
+        updateParrotChatMessages(sessionId, [...nextHistory, botMsg], {
+          annoyance: nextAnnoyance,
+          syncDrive: true,
+        });
         setMood(nextMood);
         speak(data.reply, nextMood);
 
@@ -375,24 +403,39 @@ export function ParrotAIView() {
           : err instanceof Error
             ? err.message
             : 'Could not reach Parrot AI right now. Click Retry to try again.';
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `e_${Date.now()}`,
-            role: 'assistant',
-            content: errText,
-            mood: 'side-eye',
-            isError: true,
-            retryPrompt: content,
-          },
-        ]);
+        const errMsg: ChatMessage = {
+          id: `e_${Date.now()}`,
+          role: 'assistant',
+          content: errText,
+          mood: 'side-eye',
+          isError: true,
+          retryPrompt: content,
+          createdAt: new Date().toISOString(),
+        };
+        updateParrotChatMessages(sessionId, [...nextHistory, errMsg], {
+          annoyance: nextAnnoyance,
+          syncDrive: false,
+        });
         setMood('side-eye');
       } finally {
         clearTimeout(timeoutId);
         setLoading(false);
       }
     },
-    [input, loading, annoyance, messages, buildLiveContext, defaultLiveMood, speak, executeSafeAction]
+    [
+      input,
+      loading,
+      annoyance,
+      activeSession?.id,
+      createParrotChat,
+      buildWelcomeMessage,
+      messages,
+      updateParrotChatMessages,
+      buildLiveContext,
+      defaultLiveMood,
+      speak,
+      executeSafeAction,
+    ]
   );
 
   const toggleMic = () => {
@@ -498,9 +541,15 @@ ${JSON.stringify(ctx)}`;
   }, [isOnCall, stopLiveCall, buildLiveContext, metrics.netPnl, defaultLiveMood, showToast]);
 
   const handleResetChat = () => {
-    setMessages([]);
+    clearActiveParrotChat();
     setPendingAction(null);
-    setAnnoyance(0);
+    setMood(defaultLiveMood);
+    showToast('Cleared current chat', 'info');
+  };
+
+  const handleNewChat = () => {
+    createParrotChat([buildWelcomeMessage()]);
+    setPendingAction(null);
     setMood(defaultLiveMood);
   };
 
@@ -547,6 +596,33 @@ ${JSON.stringify(ctx)}`;
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => setHistoryOpen((prev) => !prev)}
+            title="Toggle chat history"
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              historyOpen
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/10 text-[var(--accent-primary)]'
+                : 'border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">History</span>
+            <span className="rounded bg-[var(--bg-input)] px-1.5 py-0.5 font-mono-num text-[10px] text-[var(--text-muted)]">
+              {parrotChats.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNewChat}
+            title="Start a new chat"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] transition-colors hover:bg-[var(--bg-card-hover)]"
+          >
+            <Plus className="h-3.5 w-3.5 text-[var(--profit)]" />
+            <span className="hidden sm:inline">New Chat</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => void startLiveCall()}
             title={isOnCall ? 'End Live Call' : 'Start Real-Time Live Voice Call'}
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -583,13 +659,99 @@ ${JSON.stringify(ctx)}`;
           <button
             type="button"
             onClick={handleResetChat}
-            title="Clear chat history"
+            title="Clear current chat"
             className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-2 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-main)]"
           >
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </div>
+
+      {/* Main Body: Optional Chat History Sidebar + Messages Area */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {historyOpen && (
+          <aside className="flex w-64 shrink-0 flex-col border-r border-[var(--border-color)] bg-[var(--bg-sidebar)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-color)] px-3.5 py-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-main)]">
+                <History className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                <span>Chat History</span>
+              </div>
+              <div className="flex items-center gap-1">
+                {isAuthenticated && (
+                  <span
+                    title={
+                      cloudStatus.status === 'syncing'
+                        ? 'Syncing chats to Google Drive...'
+                        : 'Saved in Google Drive'
+                    }
+                    className="inline-flex items-center gap-1 rounded bg-[var(--profit-bg)] px-1.5 py-0.5 font-mono-num text-[9px] font-semibold text-[var(--profit)]"
+                  >
+                    <Cloud className="h-2.5 w-2.5" />
+                    <span>{cloudStatus.status === 'syncing' ? 'Syncing' : 'Drive'}</span>
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(false)}
+                  aria-label="Close chat history"
+                  className="cursor-pointer rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-main)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-1 overflow-y-auto p-2">
+              {parrotChats.map((chat) => {
+                const isActive = chat.id === activeSession?.id;
+                const userCount = chat.messages.filter((m) => m.role === 'user').length;
+                return (
+                  <div
+                    key={chat.id}
+                    className={`group flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition-colors ${
+                      isActive
+                        ? 'border-[var(--accent-primary)]/50 bg-[var(--bg-card)] text-[var(--text-main)]'
+                        : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectParrotChat(chat.id);
+                        setPendingAction(null);
+                      }}
+                      className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 text-left"
+                    >
+                      <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-semibold">{chat.title}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5 font-mono-num text-[10px] text-[var(--text-dim)]">
+                          <span>{userCount} {userCount === 1 ? 'prompt' : 'prompts'}</span>
+                          <span>•</span>
+                          <span>{formatChatTimestamp(chat.updatedAt)}</span>
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteParrotChat(chat.id);
+                      }}
+                      title="Delete chat"
+                      aria-label={`Delete ${chat.title}`}
+                      className="cursor-pointer rounded p-1 text-[var(--text-dim)] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-[var(--loss-bg)] hover:text-[var(--loss)]"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
 
       {/* Active Live Call Waveform Banner */}
       {isOnCall && (
@@ -781,6 +943,8 @@ ${JSON.stringify(ctx)}`;
         >
           <Send className="h-4 w-4" />
         </button>
+      </div>
+        </div>
       </div>
     </div>
   );
