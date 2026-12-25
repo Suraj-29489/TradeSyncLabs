@@ -21,6 +21,9 @@ const columnHelper = createColumnHelper<Trade>();
 
 export function TradeLogView() {
   const filteredTrades = useTradeStore((s) => s.filteredTrades);
+  const accounts = useTradeStore((s) => s.accounts);
+  const selectedAccountIds = useTradeStore((s) => s.selectedAccountIds);
+  const setSelectedAccountIds = useTradeStore((s) => s.setSelectedAccountIds);
   const currency = useTradeStore((s) => s.currency);
   const addTrade = useTradeStore((s) => s.addTrade);
   const deleteTrade = useTradeStore((s) => s.deleteTrade);
@@ -216,7 +219,7 @@ export function TradeLogView() {
       profit: pnl,
       netPnl: pnl,
       closeReason: 'user',
-      accountId: 'exness_standard',
+      accountId: selectedAccountIds.length === 1 ? selectedAccountIds[0] : accounts[0]?.id || 'exness_standard',
       broker: 'manual',
     });
     setShowAdd(false);
@@ -235,6 +238,27 @@ export function TradeLogView() {
               className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] py-1.5 pr-3 pl-8 text-xs text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
             />
           </div>
+
+          <select
+            value={selectedAccountIds.length === 1 ? selectedAccountIds[0] : 'all'}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSelectedAccountIds(val === 'all' ? [] : [val]);
+            }}
+            aria-label="Filter by Account"
+            className="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--accent-primary)]"
+          >
+            <option value="all">
+              {selectedAccountIds.length > 1
+                ? `${selectedAccountIds.length} Accounts Selected`
+                : `All Accounts (${accounts.length})`}
+            </option>
+            {accounts.map((acc) => (
+              <option key={acc.id} value={acc.id}>
+                {acc.name} ({acc.broker})
+              </option>
+            ))}
+          </select>
 
           <select
             value={symbolFilter}
