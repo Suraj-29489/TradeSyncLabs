@@ -921,67 +921,123 @@ export function DashboardView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-bold tracking-wider text-[var(--text-dim)] uppercase">
+        <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-bold tracking-wider text-[var(--text-dim)] uppercase md:grid-cols-8">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
             <div key={d} className="py-1">
               {d}
             </div>
           ))}
+          <div className="hidden py-1 text-[var(--accent-primary)] md:block">Week</div>
         </div>
-        <div className="mt-1 grid grid-cols-7 gap-2">
-          {calendarGrid.map((cell) => {
-            if (!cell.inMonth) {
-              return <div key={cell.dateKey} className="h-20 rounded-lg bg-[var(--bg-lowest)]/30" />;
+        <div className="mt-1 space-y-2">
+          {Array.from({ length: Math.ceil(calendarGrid.length / 7) }).map((_, weekIdx) => {
+            const slice = calendarGrid.slice(weekIdx * 7, weekIdx * 7 + 7);
+            let weekPnl = 0;
+            let weekTrades = 0;
+            for (const c of slice) {
+              if (c.inMonth && c.trades > 0) {
+                weekPnl += c.pnl;
+                weekTrades += c.trades;
+              }
             }
-            const hasTrades = cell.trades > 0;
-            const hasJournal = Boolean(dayJournals[cell.dateKey]?.notes);
-            const isWin = cell.pnl > 0.005;
-            const isLoss = cell.pnl < -0.005;
-            const pctVal =
-              startingCapital && startingCapital > 0 ? (cell.pnl / startingCapital) * 100 : null;
+            const weekWin = weekPnl > 0.005;
+            const weekLoss = weekPnl < -0.005;
+            const weekPct =
+              startingCapital && startingCapital > 0 ? (weekPnl / startingCapital) * 100 : null;
 
             return (
-              <button
-                key={cell.dateKey}
-                type="button"
-                onClick={() => setSelectedJournalDate(cell.dateKey)}
-                className={`flex h-20 cursor-pointer flex-col justify-between rounded-lg border p-2 text-left transition-all hover:scale-[1.01] ${
-                  hasTrades && isWin
-                    ? 'border-[var(--profit-border)] bg-[var(--profit-bg)]'
-                    : hasTrades && isLoss
-                      ? 'border-[var(--loss-border)] bg-[var(--loss-bg)]'
-                      : 'border-[var(--border-color)] bg-[var(--bg-lowest)] hover:border-[var(--border-strong)]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-num text-[11px] font-semibold text-[var(--text-muted)]">
-                    {cell.dayNum}
-                  </span>
-                  {hasJournal && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" title="Has reflection" />
-                  )}
-                </div>
-                {hasTrades ? (
-                  <div>
-                    <div
-                      className={`truncate font-mono-num text-xs font-bold ${
-                        isWin ? 'text-[var(--profit)]' : isLoss ? 'text-[var(--loss)]' : 'text-[var(--text-main)]'
+              <div key={weekIdx} className="grid grid-cols-7 gap-2 md:grid-cols-8">
+                {slice.map((cell) => {
+                  if (!cell.inMonth) {
+                    return <div key={cell.dateKey} className="h-20 rounded-lg bg-[var(--bg-lowest)]/30" />;
+                  }
+                  const hasTrades = cell.trades > 0;
+                  const hasJournal = Boolean(dayJournals[cell.dateKey]?.notes);
+                  const isWin = cell.pnl > 0.005;
+                  const isLoss = cell.pnl < -0.005;
+                  const pctVal =
+                    startingCapital && startingCapital > 0 ? (cell.pnl / startingCapital) * 100 : null;
+
+                  return (
+                    <button
+                      key={cell.dateKey}
+                      type="button"
+                      onClick={() => setSelectedJournalDate(cell.dateKey)}
+                      className={`flex h-20 cursor-pointer flex-col justify-between rounded-lg border p-2 text-left transition-all hover:scale-[1.01] ${
+                        hasTrades && isWin
+                          ? 'border-[var(--profit-border)] bg-[var(--profit-bg)]'
+                          : hasTrades && isLoss
+                            ? 'border-[var(--loss-border)] bg-[var(--loss-bg)]'
+                            : 'border-[var(--border-color)] bg-[var(--bg-lowest)] hover:border-[var(--border-strong)]'
                       }`}
                     >
-                      {calUnit === 'percent'
-                        ? pctVal !== null
-                          ? `${pctVal >= 0 ? '+' : ''}${pctVal.toFixed(2)}%`
-                          : '—%'
-                        : formatCurrency(cell.pnl, currency, { compact: true })}
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono-num text-[11px] font-semibold text-[var(--text-muted)]">
+                          {cell.dayNum}
+                        </span>
+                        {hasJournal && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" title="Has reflection" />
+                        )}
+                      </div>
+                      {hasTrades ? (
+                        <div>
+                          <div
+                            className={`truncate font-mono-num text-xs font-bold ${
+                              isWin ? 'text-[var(--profit)]' : isLoss ? 'text-[var(--loss)]' : 'text-[var(--text-main)]'
+                            }`}
+                          >
+                            {calUnit === 'percent'
+                              ? pctVal !== null
+                                ? `${pctVal >= 0 ? '+' : ''}${pctVal.toFixed(2)}%`
+                                : '—%'
+                              : formatCurrency(cell.pnl, currency, { compact: true })}
+                          </div>
+                          <div className="text-[10px] text-[var(--text-muted)]">
+                            {cell.trades} trade{cell.trades === 1 ? '' : 's'}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-[10px] text-[var(--text-dim)]">--</span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {/* Weekly Summary Column */}
+                <div
+                  className={`hidden h-20 flex-col justify-between rounded-lg border p-2 md:flex ${
+                    weekTrades > 0 && weekWin
+                      ? 'border-[var(--profit-border)] bg-[var(--profit-bg)]'
+                      : weekTrades > 0 && weekLoss
+                        ? 'border-[var(--loss-border)] bg-[var(--loss-bg)]'
+                        : 'border-[var(--border-color)] bg-[var(--bg-lowest)]'
+                  }`}
+                >
+                  <span className="font-mono-num text-[10px] font-bold tracking-wider text-[var(--text-dim)] uppercase">
+                    W{weekIdx + 1}
+                  </span>
+                  {weekTrades > 0 ? (
+                    <div>
+                      <div
+                        className={`truncate font-mono-num text-xs font-bold ${
+                          weekWin ? 'text-[var(--profit)]' : weekLoss ? 'text-[var(--loss)]' : 'text-[var(--text-main)]'
+                        }`}
+                      >
+                        {calUnit === 'percent'
+                          ? weekPct !== null
+                            ? `${weekPct >= 0 ? '+' : ''}${weekPct.toFixed(2)}%`
+                            : '—%'
+                          : formatCurrency(weekPnl, currency, { compact: true })}
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)]">
+                        {weekTrades} trade{weekTrades === 1 ? '' : 's'}
+                      </div>
                     </div>
-                    <div className="text-[10px] text-[var(--text-muted)]">
-                      {cell.trades} trade{cell.trades === 1 ? '' : 's'}
-                    </div>
-                  </div>
-                ) : (
-                  <span className="text-[10px] text-[var(--text-dim)]">--</span>
-                )}
-              </button>
+                  ) : (
+                    <span className="text-[10px] text-[var(--text-dim)]">--</span>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>

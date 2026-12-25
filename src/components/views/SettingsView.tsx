@@ -60,6 +60,7 @@ export function SettingsView() {
   const fetchBackups = useTradeStore((s) => s.fetchBackups);
   const createBackup = useTradeStore((s) => s.createBackup);
   const restoreBackup = useTradeStore((s) => s.restoreBackup);
+  const deleteBackup = useTradeStore((s) => s.deleteBackup);
   const trades = useTradeStore((s) => s.trades);
   const accounts = useTradeStore((s) => s.accounts);
   const addAccount = useTradeStore((s) => s.addAccount);
@@ -618,9 +619,9 @@ export function SettingsView() {
                     className="mt-0.5"
                   />
                   <div>
-                    <div className="font-semibold text-[var(--loss)]">Purge all trades in this account</div>
+                    <div className="font-semibold text-[var(--loss)]">Delete all trades in this account</div>
                     <div className="text-[11px] text-[var(--text-muted)]">
-                      Permanently remove all trades tagged with this account.
+                      Permanently remove all trades in this account.
                     </div>
                   </div>
                 </label>
@@ -658,8 +659,17 @@ export function SettingsView() {
               Per-user cloud storage in <code>My Drive / TradeSync Labs /</code> (isolated by Google account)
             </p>
           </div>
-          <span className="rounded-full border border-[var(--profit-border)] bg-[var(--profit-bg)] px-2.5 py-0.5 font-mono-num text-[10px] font-bold text-[var(--profit)] uppercase">
-            {isAuthenticated ? cloudStatus.status : 'LOCAL ONLY'}
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-num text-[10px] font-bold uppercase ${
+              cloudStatus.status === 'syncing'
+                ? 'border-[var(--accent-primary)]/40 bg-[var(--bg-nav-selected)] text-[var(--accent-primary)]'
+                : cloudStatus.status === 'error' || cloudStatus.status === 'offline'
+                  ? 'border-[var(--loss-border)] bg-[var(--loss-bg)] text-[var(--loss)]'
+                  : 'border-[var(--profit-border)] bg-[var(--profit-bg)] text-[var(--profit)]'
+            }`}
+          >
+            {cloudStatus.status === 'syncing' && <RefreshCw className="h-3 w-3 animate-spin" />}
+            <span>{isAuthenticated ? (cloudStatus.status === 'syncing' ? 'SYNCING' : cloudStatus.status) : 'LOCAL ONLY'}</span>
           </span>
         </div>
 
@@ -692,10 +702,12 @@ export function SettingsView() {
                 <>
                   <button
                     type="button"
-                    onClick={() => void syncWithDrive()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-main)]"
+                    disabled={cloudStatus.status === 'syncing'}
+                    onClick={() => void syncWithDrive().then(() => useTradeStore.getState().fetchBackups())}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-main)] disabled:opacity-60"
                   >
-                    <RefreshCw className="h-3.5 w-3.5" /> Sync Now
+                    <RefreshCw className={`h-3.5 w-3.5 ${cloudStatus.status === 'syncing' ? 'animate-spin text-[var(--accent-primary)]' : ''}`} />
+                    <span>{cloudStatus.status === 'syncing' ? 'Syncing…' : 'Sync Now'}</span>
                   </button>
                   <button
                     type="button"
@@ -738,13 +750,27 @@ export function SettingsView() {
                           {b.createdTime ? formatDateShort(b.createdTime) : 'Snapshot'}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => void restoreBackup(b.id)}
-                        className="cursor-pointer rounded border border-[var(--border-color)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-main)] hover:bg-[var(--bg-elevated)]"
-                      >
-                        Restore
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void restoreBackup(b.id)}
+                          className="cursor-pointer rounded border border-[var(--border-color)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-main)] hover:bg-[var(--bg-elevated)]"
+                        >
+                          Restore
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`Delete backup "${b.name}" from Google Drive?`)) {
+                              void deleteBackup(b.id);
+                            }
+                          }}
+                          aria-label={`Delete ${b.name}`}
+                          className="cursor-pointer rounded border border-[var(--loss-border)] bg-[var(--loss-bg)] p-1 text-[var(--loss)] hover:opacity-85"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))
                 )}
@@ -786,21 +812,21 @@ export function SettingsView() {
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--loss-border)] bg-[var(--loss-bg)] p-4">
             <div>
-              <div className="text-sm font-bold text-[var(--loss)]">Purge All Local Trades</div>
+              <div className="text-sm font-bold text-[var(--loss)]">Delete All Local Trades</div>
               <div className="text-xs text-[var(--text-muted)]">
-                Permanently remove all locally cached trades from this browser
+                Permanently remove all locally stored trades from this browser
               </div>
             </div>
             <button
               type="button"
               onClick={() => {
-                if (window.confirm('Clear all locally stored trades?')) {
+                if (window.confirm('Delete all locally stored trades?')) {
                   void clearAllTrades();
                 }
               }}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--loss)] px-3 py-1.5 text-xs font-bold text-white"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Purge Data
+              <Trash2 className="h-3.5 w-3.5" /> Delete Data
             </button>
           </div>
         </div>

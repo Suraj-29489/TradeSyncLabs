@@ -137,6 +137,7 @@ interface TradeStoreState {
   fetchBackups: () => Promise<void>;
   createBackup: () => Promise<void>;
   restoreBackup: (fileId: string) => Promise<void>;
+  deleteBackup: (fileId: string) => Promise<void>;
 }
 
 const emptyMetrics = computeMetrics([]);
@@ -728,10 +729,20 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
       if (!res.ok || !data?.ok) {
         const msg = data?.message || data?.code || `HTTP ${res.status}`;
         console.error('[TradeSync Drive Sync] Failed:', { status: res.status, code: data?.code, message: msg, data });
+        if (res.status === 401) {
+          saveCachedUser(null);
+          set({
+            isAuthenticated: false,
+            user: null,
+            cloudStatus: { isCloudActive: false, status: 'offline', lastError: 'Session expired' },
+          });
+          get().showToast('Google session expired — please sign in again', 'info');
+          return;
+        }
         set({
           cloudStatus: {
             isCloudActive: true,
-            status: res.status === 401 || res.status === 403 ? 'offline' : 'error',
+            status: res.status === 403 ? 'offline' : 'error',
             lastError: msg,
           },
         });
@@ -885,6 +896,16 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
         }),
       });
       const data = await res.json().catch(() => null);
+      if (res.status === 401) {
+        saveCachedUser(null);
+        set({
+          isAuthenticated: false,
+          user: null,
+          cloudStatus: { isCloudActive: false, status: 'offline', lastError: 'Session expired' },
+        });
+        get().showToast('Google session expired — please sign in again', 'info');
+        return;
+      }
       if (!res.ok || !data?.ok) {
         const msg = data?.message || data?.code || `HTTP ${res.status}`;
         console.error('[TradeSync Drive Push] Failed:', { status: res.status, data });
@@ -1025,6 +1046,31 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     } catch (err) {
       console.error('[TradeSync Drive Restore] Network error:', err);
       get().showToast('Restore failed', 'error');
+    }
+  },
+
+  async deleteBackup(fileId) {
+    if (!get().isAuthenticated) return;
+    const prev = get().backups;
+    set({ backups: prev.filter((b) => b.id !== fileId) });
+    try {
+      const res = await fetch('/api/drive/backups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', fileId }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
+        get().showToast('Deleted backup from Google Drive', 'info');
+        await get().fetchBackups();
+      } else {
+        set({ backups: prev });
+        const msg = data?.message || data?.code || `HTTP ${res.status}`;
+        get().showToast(`Delete failed: ${msg}`, 'error');
+      }
+    } catch {
+      set({ backups: prev });
+      get().showToast('Delete backup failed', 'error');
     }
   },
 }));

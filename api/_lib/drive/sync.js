@@ -269,7 +269,7 @@ async function _handlePost(req, res) {
     const ensured = await ensureFolderStructure(driveCtx, session.user.sub, body.cachedFolderIds || {});
     const created = await saveExportFile(driveCtx, {
       exportsFolderId: ensured.folderIds.exports,
-      fileName: body.fileName || `tradefourge-export-${new Date().toISOString().slice(0, 10)}.json`,
+      fileName: body.fileName || `tradesync-export-${new Date().toISOString().slice(0, 10)}.json`,
       content: body.content,
       mimeType: body.mimeType || 'application/json'
     });

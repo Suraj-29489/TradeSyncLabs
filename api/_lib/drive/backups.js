@@ -45,8 +45,11 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 200, { ok: true, folderIds: { backups: directBackupsId }, backups });
       }
       const ws = await discoverDriveWorkspace(driveCtx, { inspectPayloads: false });
-      const backups = ws.allBackupFolderIds && ws.allBackupFolderIds.length > 0
-        ? await listBackups(driveCtx, ws.allBackupFolderIds, limit)
+      const canonicalBackupsId = ws.canonicalSubfolders && ws.canonicalSubfolders.backups
+        ? ws.canonicalSubfolders.backups.id
+        : (ws.folderIds && ws.folderIds.backups) || null;
+      const backups = canonicalBackupsId
+        ? await listBackups(driveCtx, [canonicalBackupsId], limit)
         : [];
 
       return sendJson(res, 200, {
@@ -116,7 +119,7 @@ module.exports = async function handler(req, res) {
         });
 
         if (!backupData || (!backupData.trades && !backupData.settings && !backupData.journal && !backupData.accounts)) {
-          return sendJson(res, 400, { ok: false, code: 'INVALID_BACKUP', message: 'Selected backup file is not a valid TradeFourge backup.' });
+          return sendJson(res, 400, { ok: false, code: 'INVALID_BACKUP', message: 'Selected backup file is not a valid TradeSync Labs backup.' });
         }
 
         const remoteDb = await readDatabase(driveCtx, {
