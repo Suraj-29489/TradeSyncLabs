@@ -224,26 +224,37 @@ export function AppShell() {
                     {accounts.map((acc) => {
                       const checked = selectedAccountIds.length === 0 || selectedAccountIds.includes(acc.id);
                       return (
-                        <button
+                        <div
                           key={acc.id}
-                          type="button"
-                          onClick={() => toggleAccountFilter(acc.id)}
-                          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-main)] transition-colors hover:bg-[var(--bg-card-hover)]"
+                          className="group flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-main)] transition-colors hover:bg-[var(--bg-card-hover)]"
                         >
-                          <div className="min-w-0 flex-1 truncate">
-                            <span>{acc.name}</span>{' '}
-                            <span className="text-[10px] text-[var(--text-dim)]">({acc.broker})</span>
-                          </div>
-                          <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                              checked
-                                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
-                                : 'border-[var(--border-strong)]'
-                            }`}
+                          <button
+                            type="button"
+                            onClick={() => toggleAccountFilter(acc.id)}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 text-left"
                           >
-                            {checked && <Check className="h-3 w-3" />}
-                          </span>
-                        </button>
+                            <div className="min-w-0 flex-1 truncate">
+                              <span>{acc.name}</span>{' '}
+                              <span className="text-[10px] text-[var(--text-dim)]">({acc.broker})</span>
+                            </div>
+                            <span
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                checked
+                                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                                  : 'border-[var(--border-strong)]'
+                              }`}
+                            >
+                              {checked && <Check className="h-3 w-3" />}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAccountIds([acc.id])}
+                            className="hidden cursor-pointer rounded border border-[var(--border-color)] px-1.5 py-0.5 font-mono-num text-[9px] font-bold text-[var(--text-muted)] uppercase hover:border-[var(--accent-primary)] hover:text-[var(--text-main)] group-hover:inline-flex"
+                          >
+                            Only
+                          </button>
+                        </div>
                       );
                     })}
                   </div>

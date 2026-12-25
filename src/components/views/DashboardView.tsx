@@ -220,7 +220,7 @@ export function DashboardView() {
           </button>
 
           {accounts.map((acc) => {
-            const isSelected = selectedAccountIds.includes(acc.id);
+            const isSelected = selectedAccountIds.length === 0 || selectedAccountIds.includes(acc.id);
             const accCount = trades.filter((t) => (t.accountId || 'exness_standard') === acc.id).length;
             return (
               <button

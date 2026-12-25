@@ -63,20 +63,46 @@ export function getTradeDurationSeconds(t: Trade): number {
   return (end - start) / 1000;
 }
 
+export function deduplicateTradesAcrossAccounts(trades: Trade[]): Trade[] {
+  const seen = new Set<string>();
+  const out: Trade[] = [];
+  for (const t of trades) {
+    const ticket = String(t.ticket || '').replace(/^#/, '').trim();
+    const sym = String(t.symbol || '').trim().toUpperCase();
+    const close = String(t.closeTime || t.openTime || '').replace(/\.000Z$/, 'Z').trim();
+    const pnl = getTradeNetPnl(t).toFixed(2);
+    const key = ticket ? `${ticket}|${sym}|${close}|${pnl}` : `${sym}|${t.openTime || ''}|${close}|${pnl}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(t);
+  }
+  return out;
+}
+
 export function filterTrades(
   trades: Trade[],
   selectedAccount: AccountFilter | string[] = 'all',
   dateRange: DateRangeFilter = { mode: 'all' }
 ): Trade[] {
   let list = trades.filter((t) => isRealTrade(t));
+  let isSingleAccount = false;
 
   if (Array.isArray(selectedAccount)) {
-    if (selectedAccount.length > 0) {
+    if (selectedAccount.length === 1) {
+      isSingleAccount = true;
+      list = list.filter((t) => (t.accountId || 'exness_standard') === selectedAccount[0]);
+    } else if (selectedAccount.length > 1) {
       const allowed = new Set(selectedAccount);
       list = list.filter((t) => allowed.has(t.accountId || 'exness_standard'));
     }
   } else if (selectedAccount && selectedAccount !== 'all') {
+    isSingleAccount = true;
     list = list.filter((t) => (t.accountId || 'exness_standard') === selectedAccount);
+  }
+
+  // When viewing combined accounts (All Accounts or 2+ selected), skip duplicate copies of the same trade
+  if (!isSingleAccount) {
+    list = deduplicateTradesAcrossAccounts(list);
   }
 
   if (dateRange && dateRange.mode !== 'all') {

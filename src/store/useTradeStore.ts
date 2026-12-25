@@ -518,9 +518,10 @@ export const useTradeStore = create<TradeStoreState>((set, get) => ({
     }
     const accounts = get().accounts;
     const current = get().selectedAccountIds;
-    // If currently "All Accounts" ([]), clicking one account selects ONLY that account
+    // When all accounts are currently checked ([]), clicking an account unchecks just that account
     if (current.length === 0) {
-      get().setSelectedAccountIds([accountId]);
+      const remaining = accounts.filter((a) => a.id !== accountId).map((a) => a.id);
+      get().setSelectedAccountIds(remaining);
       return;
     }
     const exists = current.includes(accountId);
