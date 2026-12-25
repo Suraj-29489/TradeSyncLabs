@@ -363,7 +363,7 @@ export function buildParrotScanContext(input: BuildParrotContextInput) {
     collisionReport,
     monthlyBreakdown,
     topInstruments: metrics.instruments.slice(0, 12),
-    exitBreakdown: metrics.exitBreakdown,
+    exitBreakdown: metrics.exits,
     recentTrades,
     queryMatchedTrades,
     recentJournalNotes,
